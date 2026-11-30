@@ -1,0 +1,92 @@
+(1) Contextualizacao
+
+    A empresa VetCare foi fundada em Lisboa em 1969 pelo português João Américo , nascido também em 
+Lisboa em 1949 .
+    A Vetcare foi mais tarde adquirida pelo investidor israelita Samuel Shalev , nascido em 
+Jerusálem no ano de 1982 , que prometeu uma renovação dos métodos antíquos 
+e ultrapassados da mesma.
+    A VetCare já tratava de animais domésticos desde a sua fundação mas , devido à sua falta
+de inovação desde os anos 80 (onde eram , por sinal , uma das mais avançacadas empresas) , os
+seus métodos , nomeadamente de tratamento e organização de dados, passaram a ser ineficientes.
+    Devido a essa ineficiência , a empresa viu-se forçada a despedir funcionários pela 
+perda de lucro e de clientes que sofreu ao longo dos anos e , a passo de equilibrar as suas 
+balanças internas , devido a esse défice constante gerado pela perda de atividade da clínica , a 
+Vetcare foi forçada a vender ações da empresa de modo a suportar os custos.
+   Nesse mesmo contexto Samuel Shalev entra em cena e , entre outras medidas de inovação , 
+contrata a empresa Bit Core Tech , de modo a implementar um sistema de base de dados nesta clínica
+veterinária e retomar a competividade da sua empresa no mercado e tornar se novamente viável.
+
+
+
+(2) Fundamentacao 
+    A Empresa possui problemas em termos de organização de dados e de rapidez a trata-los.
+Estes problemas provém da maneira como a empresa guarda os mesmos em gavetas e cacifos , ordenados
+por id de animal.
+    -Os registos de consultas ficam num cacifo à parte onde apenas guardam as consultas que ainda 
+têm de ser feitas , com o dia e médico associado , mas isso é fácil de se perder ou de se esquecer.
+    -Os rececionistas por vezes demoram vários minutos a procurar pelos ficheiros de um animal na hora
+de reencaminhar para outra veterinária no caso de haver cirurgias (que a empresa não faz) ou mesmo 
+para fornecer a informação aos médicos que tratam dos mesmos. Isto acontece porque os registos 
+nunca foram nem são apagados e a empresa já existe há muitos anos , tendo acumulado muitos registos.
+
+    Exemplos concretos são , por exemplo :
+    -> Casos em que os pagamentos de clientes não foram devidamente registados , e não se soube 
+ao certo se o cliente já tinha ou não pago. 
+    -> Momentos em que se perdeu os registos de animais que visitavam a clínica frequentemente
+e foram perdidos para sempre.
+    -> Consultas que foram perdidas e tiveram de ser reagendadas , criando desconfiança por 
+parte dos clientes.
+
+
+(3) Objetivos
+
+
+
+
+
+
+
+
+
+
+
+(4) Viabilidade
+
+
+
+
+
+
+
+
+
+
+
+(5) Recursos
+
+
+
+
+
+
+
+
+
+
+
+
+
+(6) Plano de Execução (EXCEL)
+
+
+(7) Revisão e aprovação do Plano
+
+
+
+
+
+
+
+
+
+(8) Levantamento de Requisitos
