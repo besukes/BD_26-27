@@ -40,36 +40,200 @@ parte dos clientes.
 
 (3) Objetivos
 
+    Na fundamentação ficou claro qual é o problema da VetCare: a informação da clínica está guardada
+em papel, espalhada por gavetas e cacifos, e perde-se com facilidade. Seguindo o esquema de
+resolução de problemas estudado nas aulas (problema -> processador -> solução), o processador
+escolhido é um Sistema de Bases de Dados (SBD) relacional, concebido pela Bit Core Tech, e a solução
+é o conjunto de objetivos apresentados nesta secção.
+    O novo sistema é, antes de mais, um Sistema de Informação (SI): junta pessoas (os funcionários
+da clínica), processos (marcar consultas, passar receitas, receber pagamentos), dados e tecnologia
+numa estrutura única, ao serviço da clínica. O seu papel é transformar dados soltos (uma consulta,
+um pagamento, uma caixa de medicamentos) em informação útil para quem trabalha na clínica e para
+quem a gere.
+    De acordo com a metodologia de Connolly e Begg (2015), adotada na unidade curricular, os
+objetivos foram definidos em três níveis: a declaração de missão, os objetivos de missão e as metas
+para a VetCare.
 
+    Declaração de missão
+    "A base de dados da VetCare tem como missão guardar, de forma segura e permanente, toda a
+informação sobre os clientes, os seus animais, as consultas e o que delas resulta (receitas,
+medicamentos e pagamentos), para que cada funcionário encontre em segundos a informação de que
+precisa e a direção possa acompanhar a atividade da clínica."
 
+    Objetivos de missão (o que a base de dados tem de permitir fazer)
+    -Manter (registar, alterar e consultar) os dados dos clientes e dos seus animais.
+    -Manter os dados dos funcionários da clínica: veterinários, rececionistas e responsável de
+armazém.
+    -Agendar, reagendar e cancelar consultas, sem perder nenhuma marcação.
+    -Registar o resultado de cada consulta e guardar o histórico clínico de cada animal.
+    -Registar as receitas passadas nas consultas e os medicamentos que cada uma prescreve.
+    -Controlar o stock de medicamentos e saber quais estão abaixo do mínimo.
+    -Registar o pagamento de cada consulta e saber, a qualquer momento, o que está por pagar.
+    -Encontrar rapidamente a ficha de um animal, pelo número, pelo nome, pelo microchip ou pelo NIF
+do dono.
+    -Produzir relatórios para a direção: consultas e faturação por veterinário, medicamentos mais
+receitados e clientes que deixaram de vir à clínica.
+    -Garantir que cada funcionário só acede à informação de que precisa para o seu trabalho.
 
+    Cada objetivo responde a um problema concreto descrito na fundamentação:
+    -Pagamentos que não foram registados: passa a ficar registado o pagamento de cada consulta, e a
+direção sabe sempre o que está por pagar.
+    -Registos de animais perdidos para sempre: cada cliente e cada animal passam a ter uma ficha
+digital permanente, protegida por cópias de segurança.
+    -Consultas perdidas e reagendadas: a agenda passa a estar na base de dados, por veterinário e
+por dia, e nenhuma marcação depende de papéis num cacifo.
+    -Minutos perdidos à procura de fichas: a ficha de um animal passa a ser encontrada pelo número,
+pelo nome, pelo microchip ou pelo NIF do dono.
 
+    Metas para a VetCare (a avaliar ao fim do primeiro ano de utilização)
+    -> Encontrar a ficha de um animal em menos de 30 segundos.
+    -> Nenhuma consulta perdida ou esquecida.
+    -> Nenhum pagamento por registar, e as dívidas identificadas no próprio dia.
+    -> Nenhuma rutura de stock de um medicamento de uso frequente.
+    -> Pelo menos mais 3% de consultas por ano, com a recuperação de clientes perdidos.
 
-
-
-
+    Âmbito do sistema
+    Para que o projeto possa ser concluído no prazo, ficou definido o que o sistema cobre e o que
+fica de fora:
+    -Dentro do âmbito: clientes, animais, funcionários, marcação e realização de consultas
+(incluindo vacinações e check-ups, que são tipos de consulta), receitas, medicamentos e stock, e
+pagamentos.
+    -Fora do âmbito: cirurgias e internamentos (a VetCare não os faz e reencaminha esses casos para
+outras clínicas), contabilidade geral, salários dos funcionários e marcação de consultas pela
+internet.
+    Quanto ao tipo de sistema de informação, trata-se sobretudo de um sistema de processamento de
+transações, que regista o dia a dia da clínica, com uma componente de informação de gestão, que
+apoia as decisões da direção.
 
 
 (4) Viabilidade
 
+    Antes de avançar, a Bit Core Tech analisou se o projeto era viável e se compensava o
+investimento feito por Samuel Shalev. Começou por comparar as alternativas possíveis e, depois,
+analisou a viabilidade técnica, económica, operacional, legal e temporal da alternativa escolhida.
+Os valores usados são estimativas dadas pela direção na reunião inicial, confirmadas mais tarde no
+levantamento de requisitos (secção 8).
 
+    Alternativas: SI adaptado ou SI à medida
+    Tal como estudado nas aulas, um sistema de informação pode ser comprado e adaptado à organização
+(SI adaptado) ou desenvolvido de raiz para ela (SI à medida).
+    -SI adaptado: comprar um programa comercial de gestão de clínicas veterinárias. Tem a vantagem
+de já existir, mas obriga a pagar licenças anuais por posto de trabalho, traz muitas funções que a
+VetCare não usa (cirurgias, internamentos, hotel para animais) e obrigaria a clínica a mudar a sua
+forma de trabalhar para se ajustar ao programa.
+    -SI à medida: desenvolver uma base de dados pensada para os processos da VetCare. Custa mais no
+início, mas não tem licenças, inclui só o que a clínica precisa e pode crescer com ela.
+    Optou-se por um SI à medida, por se ajustar melhor aos processos da clínica e por ter um custo
+total mais baixo a médio prazo.
 
+    Viabilidade técnica
+    -O sistema assenta no modelo relacional, proposto por E. F. Codd na IBM na década de 70 e
+seguido pelos principais sistemas de gestão de bases de dados (SGBD). É uma tecnologia madura e bem
+conhecida.
+    -Foram considerados dois SGBD estudados na unidade curricular: o Oracle e o MySQL. Ambos
+suportam tudo o que o projeto precisa: chaves primárias e estrangeiras, restrições de integridade,
+vistas, procedimentos, funções, gatilhos, transações e gestão de utilizadores e permissões.
+Escolheu-se o MySQL (edição Community), por ser gratuito e por a equipa já trabalhar com ele.
+    -O volume de dados é pequeno: cerca de 30 consultas por dia, ou seja, perto de 7 500 por ano
+(ver os volumes na secção 8.2). Mesmo com as receitas e os pagamentos, a base de dados deverá
+crescer apenas alguns megabytes por ano, muito abaixo da capacidade de um servidor comum. O cálculo
+detalhado do espaço será feito na implementação física.
+    -A clínica já tem computadores ligados em rede na receção e nos consultórios; basta acrescentar
+um servidor e um sistema de cópias de segurança.
 
+    Viabilidade económica
+    Os custos e os ganhos foram estimados com a direção (os cálculos estão na folha "Viabilidade" do
+ficheiro Excel):
 
+    Investimento inicial                                                     Valor
+    Desenvolvimento do sistema (Bit Core Tech)                           12 000,00 €
+    Servidor com dois discos em espelho (RAID 1)                          1 500,00 €
+    Disco externo para cópias de segurança e UPS                            400,00 €
+    Formação dos funcionários                                               600,00 €
+    Passagem dos registos ativos do papel para o sistema                  1 500,00 €
+    Licenças de software (MySQL Community)                                    0,00 €
+    Total do investimento                                                16 000,00 €
+    Manutenção e suporte (custo anual)                                    1 200,00 €
 
+    Ganhos anuais estimados                                                  Valor
+    Pagamentos que deixam de ficar por registar                           3 937,50 €
+      (1,5% de 7 500 consultas x 35 € por consulta)
+    Tempo poupado na procura de fichas                                    4 500,00 €
+      (2 horas por dia x 250 dias úteis x 9 € por hora)
+    Medicamentos que deixam de ser comprados a mais ou de faltar          2 000,00 €
+    Clientes recuperados (mais 3% de consultas x 35 € por consulta)       7 875,00 €
+    Total dos ganhos                                                     18 312,50 €
 
+    Descontada a manutenção, o ganho líquido é de 17 112,50 € por ano, pelo que o investimento fica
+pago em cerca de 11 meses (16 000 € / 17 112,50 € por ano = 0,93 anos). As estimativas foram
+confirmadas com exemplos concretos durante o levantamento de requisitos: nos livros de pagamentos de
+2025 cerca de 1,5% das consultas não tinham pagamento registado, e, na observação da receção, cada
+procura de ficha demorou em média 4 minutos, o que, em 30 consultas por dia, dá perto de 2 horas
+diárias.
 
+    Viabilidade operacional
+    -Os funcionários continuam a fazer as mesmas tarefas (marcar consultas, passar receitas, receber
+pagamentos); só muda a forma de as registar.
+    -Está prevista uma formação curta para cada perfil de utilizador.
+    -A nova direção patrocina o projeto, o que facilita a aceitação da mudança.
+    -O maior risco é a resistência dos funcionários mais antigos, habituados ao papel. Para o
+reduzir, foram envolvidos desde o início no levantamento e na validação dos requisitos.
 
+    Viabilidade legal
+    A base de dados guarda dados pessoais dos clientes (nome, NIF, contactos e morada), pelo que tem
+de cumprir o Regulamento Geral sobre a Proteção de Dados (RGPD). Isso é possível com as ferramentas
+do próprio SGBD: utilizadores com palavra-passe, permissões por perfil e registo das operações mais
+sensíveis (ver os requisitos de controlo).
+
+    Viabilidade temporal
+    O plano de execução (secção 6) mostra que o projeto pode ser concluído em 13 semanas, de 5 de
+outubro de 2026 a 2 de janeiro de 2027, prazo aceite pela direção.
+
+    Riscos identificados e medidas
+    -Atrasos nas entrevistas, por falta de disponibilidade dos funcionários -> entrevistas marcadas
+fora do horário de consultas e folga no fim do plano.
+    -Requisitos mal compreendidos -> validação formal dos requisitos com cada grupo de utilizadores,
+antes da modelação.
+    -Perda de dados por avaria do servidor -> discos em espelho e cópias de segurança diárias.
+    -Resistência à mudança -> envolvimento dos funcionários desde o início e formação.
+
+    Conclusão: o projeto é viável em todas as vertentes analisadas, e os ganhos esperados superam
+claramente os custos.
 
 
 (5) Recursos
 
+    Tendo por base a definição estrutural de sistema de informação dada nas aulas (pessoas,
+processos, dados, modelos e tecnologia), os recursos do projeto foram organizados em humanos,
+materiais, de software e de informação.
 
+    Recursos humanos - equipa de desenvolvimento (Bit Core Tech)
+    A equipa tem [nº] elementos. Cada um tem uma função principal, mas todos participam no
+levantamento de requisitos e revêm o trabalho uns dos outros. As siglas são usadas no plano de
+execução.
+        GP   [Nome 1] - Gestor de projeto: planeia, distribui as tarefas, controla os prazos
+                        e é o contacto com a direção da VetCare.
+        AR   [Nome 2] - Analista de requisitos: conduz as entrevistas e organiza e valida os
+                        requisitos.
+        MD   [Nome 3] - Modelador de dados: modelos conceptual e lógico e normalização.
+        AB   [Nome 4] - Administrador da base de dados e programador SQL: implementação
+                        física, utilizadores e permissões, vistas, procedimentos, funções,
+                        gatilhos e cópias de segurança.
+        DT   [Nome 5] - Documentação e testes: relatório, povoamento e testes. (Num grupo de
+                        quatro, esta função fica com o gestor de projeto.)
+    Estas funções correspondem aos tipos de utilizadores de um SGBD estudados nas aulas: os
+programadores de aplicações desenham e desenvolvem a base de dados, e o administrador da base de
+dados (DBA) instala o SGBD, gere os utilizadores e a segurança e faz as cópias de segurança.
 
-
-
-
-
+    Recursos humanos - VetCare
+        SS   Samuel Shalev, dono e diretor: patrocina o projeto, aprova o plano e valida os
+             requisitos.
+        VET  4 veterinários: explicam como decorre uma consulta e como se passam receitas.
+        REC  3 rececionistas: explicam a marcação de consultas, os pagamentos e a procura de
+             fichas.
+        ARM  1 responsável de armazém: explica como são controlados hoje os medicamentos.
+    Os funcionários são, ao mesmo tempo, fontes de requisitos e futuros utilizadores da base de
+dados.
 
 
 
