@@ -235,22 +235,628 @@ dados (DBA) instala o SGBD, gere os utilizadores e a segurança e faz as cópias
     Os funcionários são, ao mesmo tempo, fontes de requisitos e futuros utilizadores da base de
 dados.
 
+    Recursos materiais
+    A escolha do servidor seguiu a primeira tarefa do administrador de bases de dados vista nas
+aulas, a avaliação do hardware: número de discos, unidades para cópias de segurança e memória
+disponível.
+    -Servidor para a base de dados, com 16 GB de memória e dois discos de 1 TB em espelho (RAID 1),
+para que a avaria de um disco não cause perda de dados.
+    -Disco externo para as cópias de segurança, guardado fora do servidor, e uma UPS que protege o
+servidor de cortes de energia.
+    -Os computadores já existentes na receção (2) e nos consultórios (4), ligados à rede local.
+    -Os computadores portáteis da equipa de desenvolvimento.
 
+    Recursos de software
+    -MySQL Server 8 (Community): SGBD onde a base de dados será implementada.
+    -MySQL Workbench: modelo lógico, scripts SQL e gestão de utilizadores.
+    -brModelo: diagrama Entidade-Relacionamento (modelo conceptual).
+    -Microsoft Excel: diagrama de Gantt, lista de requisitos e análise de viabilidade.
+    -GitHub: partilha e controlo de versões do trabalho da equipa.
+    -Microsoft Word, com o template da unidade curricular: relatório.
 
+    Recursos de informação
+    -O arquivo em papel da VetCare: fichas dos animais, cacifo das consultas por realizar, livros de
+pagamentos, receitas e folhas de inventário dos medicamentos.
+    -A bibliografia da unidade curricular, em especial Connolly e Begg (2015), e os diapositivos das
+aulas.
 
+    Tempo disponível
+    Cada elemento da equipa dedica ao projeto cerca de 6 a 8 horas por semana, valor que serviu de
+base às durações do plano de execução.
 
 
 (6) Plano de Execução (EXCEL)
 
+    O plano segue as fases do ciclo de vida de um sistema de informação estudado nas aulas. Cada
+fase termina com um resultado concreto, que é revisto antes de se passar à fase seguinte:
+
+    Fase do ciclo de vida   Resultado da fase              No projeto VetCare
+    Definição do projeto    Proposta de projeto            Definição do sistema (secções 1 a 7)
+    Estudo do sistema       Proposta de sistema            Requisitos levantados e validados
+    Desenho                 Especificação                  Modelos conceptual e lógico
+    Programação             Programa                       Base de dados implementada em MySQL
+    Instalação              Testes de desempenho           Povoamento, testes e índices
+    Pós-implementação       Auditoria pós-implementação    Revisão final, entrega e apresentação
+
+    O diagrama de Gantt está no ficheiro Excel (folha "Plano (Gantt)"). A tabela seguinte resume as
+tarefas, as datas e os atores de cada uma, com as siglas definidas na secção 5 ("Equipa" quer dizer
+todos os elementos da Bit Core Tech):
+
+    ID   Tarefa                                  Início      Fim         Dias  Resp. Intervenientes
+    1    Definição do sistema                    05/10/2026  16/10/2026    12  GP    Equipa, SS
+    1.1    Contextualização e fundamentação      05/10/2026  09/10/2026     5  GP    AR, SS
+    1.2    Objetivos, viabilidade e recursos     08/10/2026  14/10/2026     7  GP    Equipa
+    1.3    Plano de execução (Gantt)             13/10/2026  15/10/2026     3  GP    -
+    1.4    Revisão e aprovação do plano          16/10/2026  16/10/2026     1  GP    Equipa, SS
+    2    Levantamento e análise de requisitos    19/10/2026  06/11/2026    19  AR    Equipa, SS, VET, REC, ARM
+    2.1    Recolha de factos (ver secção 8.1)    19/10/2026  28/10/2026    10  AR    MD, SS, VET, REC, ARM
+    2.2    Organização dos requisitos            27/10/2026  03/11/2026     8  AR    DT
+    2.3    Análise e validação dos requisitos    04/11/2026  06/11/2026     3  AR    Equipa, SS, VET, REC, ARM
+    3    Modelação conceptual                    09/11/2026  20/11/2026    12  MD    AR, SS
+    4    Modelação lógica e normalização         23/11/2026  04/12/2026    12  MD    AB
+    5    Implementação física                    07/12/2026  23/12/2026    17  AB    MD, DT
+    5.1    Tabelas, restrições e utilizadores    07/12/2026  11/12/2026     5  AB    MD
+    5.2    Povoamento e cálculo do espaço        10/12/2026  15/12/2026     6  AB    DT
+    5.3    Vistas, interrogações SQL e índices   14/12/2026  18/12/2026     5  AB    MD
+    5.4    Procedimentos, funções e gatilhos     16/12/2026  23/12/2026     8  AB    -
+    6    Testes de funcionamento e desempenho    21/12/2026  30/12/2026    10  DT    Equipa
+    7    Revisão final do relatório e entrega    21/12/2026  02/01/2027    13  GP    Equipa
+    8    Apresentação e discussão                04/01/2027  08/01/2027     5  GP    Equipa
+
+    Marcos do projeto
+    -M1: plano aprovado (16/10/2026).
+    -M2: requisitos validados (06/11/2026).
+    -M3: modelo conceptual validado com a direção (20/11/2026).
+    -M4: modelo lógico normalizado e validado (04/12/2026).
+    -M5: base de dados implementada (23/12/2026).
+    -M6: entrega do relatório (02/01/2027).
+    -M7: apresentação (semana de 04 a 08/01/2027).
+
+    Justificação das durações
+    -Definição do sistema (2 semanas): o documento é curto, mas depende de uma primeira reunião com
+a direção para perceber o negócio.
+    -Levantamento e análise de requisitos (3 semanas): é a fase de análise mais longa, por duas
+razões. As entrevistas dependem da disponibilidade dos funcionários, que só podem ser ouvidos fora
+do horário de consultas. E, como se viu nas aulas a propósito do custo do erro, um erro nos
+requisitos custa pouco a corrigir nesta fase e muito mais se só for descoberto na implementação.
+    -Modelação conceptual e modelação lógica (2 semanas cada): tempo para construir os modelos,
+normalizá-los até à 3.ª forma normal e validá-los com interrogações em álgebra relacional.
+    -Implementação física (2 semanas e meia): é a fase com mais trabalho técnico. As tarefas 5.1 a
+5.4 sobrepõem-se em parte porque, assim que as tabelas existem, o povoamento, as vistas e os
+gatilhos podem avançar em paralelo.
+    -Testes, revisão do relatório e entrega (últimas 2 semanas): sobrepõem-se ao fim da
+implementação. Não se planeou trabalho a 24, 25 e 31 de dezembro nem a 1 de janeiro, o que deixa
+folga para atrasos.
+    -O relatório é escrito ao longo de todo o projeto; a tarefa 7 é só a revisão final.
+    -A equipa reúne-se todas as segundas-feiras para rever o trabalho da semana. Com a direção da
+VetCare, as reuniões coincidem com os marcos M1, M2 e M3.
+
 
 (7) Revisão e aprovação do Plano
 
+    Como o custo de corrigir um erro aumenta à medida que o projeto avança no ciclo de vida, a
+equipa decidiu rever formalmente o plano antes de começar o levantamento de requisitos.
+    A revisão foi feita numa reunião a 16 de outubro de 2026, nas instalações da VetCare, com Samuel
+Shalev e toda a equipa da Bit Core Tech (ata no Anexo B). Foram apresentados os objetivos, a análise
+de viabilidade, os recursos e o plano de execução, e cada ponto foi verificado com as seguintes
+perguntas:
+    -Os objetivos respondem aos problemas descritos na fundamentação?
+    -As estimativas de custos e de ganhos são realistas?
+    -Os recursos humanos e materiais estão disponíveis nas datas previstas?
+    -As durações das tarefas são suficientes e há folga para imprevistos?
 
+    Da reunião resultaram as seguintes alterações:
+    -Âmbito: confirmou-se que o sistema se centra nas consultas e no que delas resulta (receitas,
+medicamentos e pagamentos). Cirurgias e internamentos ficam de fora, porque a VetCare não os faz.
+    -Stock de medicamentos: Samuel Shalev pediu que o controlo de stock fosse incluído desde o
+início, por ser uma das maiores fontes de perdas da clínica. O pedido foi aceite e acrescentado aos
+objetivos.
+    -Registos antigos: só os clientes e animais com atividade nos últimos 5 anos passam para o
+sistema; o resto do arquivo continua em papel. Isto reduz o custo da passagem de dados.
+    -Disponibilidade dos funcionários: as entrevistas foram marcadas para o fim do dia, depois das
+consultas, sem alterar a duração da fase 2.
+    -Acompanhamento: a direção pediu para validar os resultados nos marcos M1, M2 e M3.
 
-
-
-
-
+    Com estas alterações, o plano (versão 1.1) foi aprovado e assinado por Samuel Shalev e pelo
+gestor de projeto, e o levantamento de requisitos começou a 19 de outubro de 2026.
 
 
 (8) Levantamento de Requisitos
+
+  (8.1) Método de levantamento e de análise de requisitos
+
+    O levantamento seguiu as técnicas de recolha de factos propostas por Connolly e Begg (2015):
+análise de documentação, entrevistas, observação da organização em funcionamento, pesquisa e
+questionários. Usaram-se várias técnicas para que cada requisito pudesse ser confirmado por mais do
+que uma fonte. Cada fonte tem um código, usado na coluna "Fonte" das tabelas de requisitos:
+
+    Código  Técnica                Intervenientes                                  Data
+    E1      Entrevista             Samuel Shalev (direção)                         19/10/2026
+    E2      Entrevista             3 rececionistas                                 20/10/2026
+    E3      Entrevista             4 veterinários                                  21/10/2026
+    E4      Entrevista             Responsável de armazém                          22/10/2026
+    AD      Análise documental     AR e MD: fichas, cacifo das consultas, livros   23/10/2026
+                                   de pagamentos, receitas e inventário
+    PQ      Pesquisa               AR: RGPD e programas comerciais de gestão de    23/10/2026
+                                   clínicas veterinárias
+    OB      Observação direta      AR e MD, na receção e nos consultórios          26 e 27/10/2026
+    QU      Questionário           4 veterinários e 3 rececionistas                28/10/2026
+    RV      Reuniões de validação  Equipa, direção e funcionários (secção 8.3)     04 a 06/11/2026
+
+    -Entrevistas (E1 a E4): semiestruturadas, com um guião por perfil (Anexo A), de cerca de 45
+minutos cada, sempre com dois elementos da equipa (um conduz e o outro toma notas). A direção
+explicou os objetivos e os relatórios de que precisa; os rececionistas, a marcação de consultas, os
+pagamentos e a procura de fichas; os veterinários, como decorre uma consulta e como passam receitas;
+o responsável de armazém, a gestão dos medicamentos.
+    -Análise documental (AD): as fichas dos animais, o cacifo das consultas, os livros de
+pagamentos, as receitas em papel e as folhas de inventário mostraram que dados já existem e em que
+formato. Por exemplo, muitas fichas antigas não tinham a data de nascimento nem a raça do animal, o
+que levou a tratar esses dados como opcionais.
+    -Observação direta (OB): dois dias na receção e nos consultórios, para ver o trabalho real, que
+nem sempre coincide com o que se diz nas entrevistas. Confirmou-se, por exemplo, que a procura de
+uma ficha demora vários minutos e que, com a receção cheia, há pagamentos que ficam por apontar.
+    -Pesquisa (PQ): consulta das obrigações do RGPD e de programas comerciais de gestão de clínicas
+veterinárias, para não esquecer funções habituais neste tipo de sistema.
+    -Questionário (QU): questionário curto aos veterinários e rececionistas para quantificar o
+trabalho (consultas por dia, receitas por consulta, pesquisas mais frequentes). Estes números servem
+para o cálculo do espaço da base de dados e para a escolha dos índices.
+
+    Vistas de utilizador
+    Identificaram-se quatro vistas de utilizador, cada uma com as suas necessidades: direção
+(consulta de toda a informação e relatórios de gestão), veterinário (histórico clínico, resultado
+das consultas e receitas), rececionista (clientes, animais, marcações e pagamentos) e responsável de
+armazém (medicamentos e stock). A estas junta-se o administrador da base de dados, responsável pelos
+utilizadores, pelas permissões e pelas cópias de segurança.
+    Como as vistas partilham grande parte dos dados (a consulta, por exemplo, é usada por todas) e o
+sistema é pequeno, seguiu-se a abordagem centralizada descrita por Connolly e Begg (2015): os
+requisitos de todas as vistas foram juntos numa única lista, em vez de se fazer um modelo por vista
+e integrá-los no fim. A tabela seguinte cruza as vistas com os dados que cada uma usa:
+
+    Dados                            Direção   Veterinário   Rececionista   Armazém
+    Clientes e animais               C         C             C/A            -
+    Funcionários                     C/A       C             C              -
+    Especialidades e preços          C/A       C             C              -
+    Consultas (marcação)             C         C             C/A            -
+    Consultas (resultado clínico)    C         C/A           C              -
+    Receitas                         C         C/A           C              C*
+    Medicamentos e stock             C         C             C              C/A
+    Pagamentos                       C         -             C/A            -
+    C = consultar; A = alterar (inserir e atualizar); - = sem acesso;
+    * só os medicamentos receitados e as quantidades, sem dados clínicos.
+
+    Análise dos requisitos
+    Depois de cada sessão, o analista passou as notas a requisitos escritos, cada um com um
+identificador, a data em que foi levantado e a fonte de onde veio. Os requisitos foram depois
+classificados em três tipos:
+    -Requisitos de descrição (RD): que dados o sistema guarda (entidades, atributos e
+relacionamentos).
+    -Requisitos de manipulação ou exploração (RM): que operações e interrogações os utilizadores
+fazem sobre os dados.
+    -Requisitos de controlo (RC): quem pode fazer o quê e que regras os dados têm de cumprir
+(integridade, segurança e disponibilidade).
+    Na organização, juntaram-se os requisitos repetidos (o mesmo pedido feito por fontes diferentes
+ficou num só requisito, com todas as fontes) e verificou-se que cada requisito era claro,
+verificável e não contradizia os restantes.
+
+
+  (8.2) Organização dos requisitos levantados
+
+    Os requisitos estão organizados em três listas, com os campos pedidos no template do relatório:
+identificador, descrição, data e fonte (códigos da secção 8.1). No total foram aprovados 16
+requisitos de descrição, 20 de manipulação e 19 de controlo. As mesmas listas estão no ficheiro
+Excel, uma por folha, prontas a passar para as tabelas do relatório.
+
+    Requisitos de descrição
+
+    RD01 - Cada cliente (dono do animal) é identificado pelo seu NIF e tem nome, email e morada
+           (rua, código postal e localidade). O email é opcional.
+           Data: 20/10/2026 | Fonte: E2, AD
+
+    RD02 - Cada cliente tem um ou mais números de telefone de contacto.
+           Data: 20/10/2026 | Fonte: E2
+
+    RD03 - Cada código postal corresponde a uma única localidade.
+           Data: 23/10/2026 | Fonte: AD
+
+    RD04 - Cada animal é identificado por um número único e tem nome, espécie, raça, sexo, data de
+           nascimento, número de microchip e estado (ativo ou inativo). A raça, a data de nascimento
+           e o microchip são opcionais, porque podem não ser conhecidos (por exemplo, num animal
+           adotado). O peso não fica na ficha do animal, mas em cada consulta (RD09).
+           Data: 20/10/2026 | Fonte: E2, AD, RV
+
+    RD05 - Cada animal pertence a um e um só cliente; cada cliente tem um ou mais animais.
+           Data: 20/10/2026 | Fonte: E2
+
+    RD06 - Cada funcionário é identificado por um número único e tem nome, NIF, um ou mais
+           telefones, email, data de admissão e função (veterinário, rececionista ou responsável de
+           armazém).
+           Data: 19/10/2026 | Fonte: E1
+
+    RD07 - Cada veterinário tem também o número de cédula profissional e uma e uma só especialidade.
+           Cada especialidade tem um ou mais veterinários.
+           Data: 21/10/2026 | Fonte: E3, E1, RV
+
+    RD08 - Cada especialidade (por exemplo, clínica geral, dermatologia ou ortopedia) tem um código,
+           uma designação e um preço. O preço de uma consulta depende apenas da especialidade do
+           veterinário que a faz.
+           Data: 20/10/2026 | Fonte: E1, E2, RV
+
+    RD09 - Cada consulta é identificada por um número único e tem data, hora, motivo (por exemplo,
+           vacinação, check-up ou doença), estado (agendada, realizada, paga ou cancelada), peso do
+           animal e relatório (diagnóstico e observações). O peso e o relatório só são preenchidos
+           quando a consulta é realizada.
+           Data: 21/10/2026 | Fonte: E3, OB, RV
+
+    RD10 - Cada consulta diz respeito a um só animal e é feita por um só veterinário. Um animal ou
+           um veterinário podem ter zero ou mais consultas.
+           Data: 21/10/2026 | Fonte: E2, E3
+
+    RD11 - Em cada consulta fica registado o rececionista que a marcou e a data em que foi marcada.
+           Data: 20/10/2026 | Fonte: E2
+
+    RD12 - Numa consulta pode ser passada, no máximo, uma receita, e há consultas sem receita (por
+           exemplo, um check-up). A receita tem a data da consulta e é formada pelos medicamentos
+           receitados nessa consulta.
+           Data: 04/11/2026 | Fonte: E3, RV
+
+    RD13 - Uma receita tem pelo menos um medicamento, e um medicamento pode ser receitado em zero ou
+           mais consultas.
+           Data: 04/11/2026 | Fonte: E3, RV
+
+    RD14 - Para cada medicamento receitado numa consulta regista-se a quantidade fornecida, a
+           posologia (dose, frequência e duração do tratamento) e o preço unitário praticado nesse
+           dia.
+           Data: 04/11/2026 | Fonte: E3, AD, RV
+
+    RD15 - Cada medicamento é identificado por um código único e tem nome comercial, princípio
+           ativo, forma farmacêutica (comprimido, xarope, injetável...), preço unitário atual,
+           quantidade em stock e stock mínimo.
+           Data: 22/10/2026 | Fonte: E4, AD, RV
+
+    RD16 - Quando uma consulta é paga, regista-se o valor pago, a data do pagamento e o método de
+           pagamento (numerário, multibanco ou MB WAY), e o estado da consulta passa a "paga".
+           Data: 20/10/2026 | Fonte: E2, AD, RV
+
+    Requisitos de manipulação (exploração)
+    Os requisitos de manipulação incluem tanto operações de registo como interrogações de vários
+tipos (seleção, junção, diferença, divisão e agregação), para mais tarde se poderem validar os
+modelos com álgebra relacional e traduzir as interrogações para SQL.
+
+    RM01 - O rececionista regista, altera e consulta os dados dos clientes e dos seus animais.
+           Data: 20/10/2026 | Fonte: E2
+
+    RM02 - O rececionista agenda, reagenda e cancela consultas, indicando o animal, o veterinário, o
+           motivo, a data e a hora.
+           Data: 20/10/2026 | Fonte: E2
+
+    RM03 - Encontrar a ficha de um animal pelo seu número, pelo nome, pelo número de microchip ou
+           pelo NIF do cliente.
+           Data: 20/10/2026 | Fonte: E2, OB, RV
+
+    RM04 - Listar as consultas agendadas para um dado dia, por veterinário e por hora.
+           Data: 20/10/2026 | Fonte: E2, E3
+
+    RM05 - O veterinário regista o resultado de uma consulta (peso do animal e relatório), que passa
+           ao estado "realizada".
+           Data: 21/10/2026 | Fonte: E3
+
+    RM06 - O veterinário passa a receita de uma consulta realizada, indicando os medicamentos, as
+           quantidades e a posologia.
+           Data: 21/10/2026 | Fonte: E3, RV
+
+    RM07 - Consultar o histórico clínico de um animal (consultas, pesos, relatórios e medicamentos
+           receitados), por ordem cronológica.
+           Data: 21/10/2026 | Fonte: E3, OB, RV
+
+    RM08 - Consultar o stock atual de cada medicamento e listar os medicamentos com stock abaixo do
+           mínimo.
+           Data: 22/10/2026 | Fonte: E4
+
+    RM09 - O responsável de armazém regista a entrada de novas unidades de um medicamento, que
+           aumenta o seu stock.
+           Data: 22/10/2026 | Fonte: E4
+
+    RM10 - O rececionista regista o pagamento de uma consulta realizada.
+           Data: 20/10/2026 | Fonte: E2
+
+    RM11 - Calcular o valor a pagar por uma consulta: preço da especialidade do veterinário mais o
+           custo dos medicamentos receitados (quantidade x preço unitário).
+           Data: 20/10/2026 | Fonte: E2, RV
+
+    RM12 - Listar as consultas realizadas que ainda não foram pagas, com o cliente, o animal e o
+           valor em dívida.
+           Data: 19/10/2026 | Fonte: E1, E2
+
+    RM13 - Indicar os medicamentos mais receitados num período, com a quantidade total fornecida.
+           Data: 19/10/2026 | Fonte: E1, E4
+
+    RM14 - Indicar, por veterinário e por especialidade, o número de consultas realizadas e o valor
+           faturado num período.
+           Data: 19/10/2026 | Fonte: E1
+
+    RM15 - Listar os clientes cujos animais não têm uma consulta há mais de um ano, para a clínica
+           os voltar a contactar.
+           Data: 19/10/2026 | Fonte: E1
+
+    RM16 - Listar os animais que nunca foram consultados numa dada especialidade (por exemplo,
+           dermatologia).
+           Data: 21/10/2026 | Fonte: E3
+
+    RM17 - Listar os medicamentos que nunca foram receitados.
+           Data: 22/10/2026 | Fonte: E4
+
+    RM18 - Listar os veterinários que nunca consultaram animais de clientes de uma dada localidade.
+           Data: 19/10/2026 | Fonte: E1
+
+    RM19 - Listar os animais que já foram consultados por todos os veterinários da clínica (animais
+           sem veterinário de referência).
+           Data: 19/10/2026 | Fonte: E1
+
+    RM20 - Listar as consultas canceladas num período, com o utilizador que as cancelou e a data do
+           cancelamento.
+           Data: 06/11/2026 | Fonte: E1, RV
+
+    Requisitos de controlo
+
+    RC01 - Cada funcionário acede à base de dados com um utilizador e uma palavra-passe próprios e
+           só pode ver e alterar os dados permitidos ao seu perfil. Os perfis são implementados com
+           papéis (roles) e permissões (grants).
+           Data: 19/10/2026 | Fonte: E1, PQ
+
+    RC02 - Veterinário: consulta os dados dos clientes, dos animais e dos medicamentos e o histórico
+           clínico; regista o resultado das consultas e passa receitas. Não regista pagamentos nem
+           altera diretamente o stock.
+           Data: 21/10/2026 | Fonte: E3, E1
+
+    RC03 - Rececionista: gere clientes, animais, marcações e pagamentos, e consulta as receitas e o
+           histórico clínico (por exemplo, para o enviar a outra clínica quando um animal é
+           reencaminhado). Não altera relatórios clínicos nem passa receitas.
+           Data: 20/10/2026 | Fonte: E2, E1
+
+    RC04 - Responsável de armazém: gere os medicamentos (catálogo, preços, stock mínimo e entradas
+           de stock) e consulta os medicamentos receitados e as quantidades. Não tem acesso a
+           relatórios clínicos, a dados de clientes nem a pagamentos.
+           Data: 22/10/2026 | Fonte: E4, E1
+
+    RC05 - Direção: consulta toda a informação e os relatórios de gestão, e é a única que regista
+           funcionários e altera os preços das especialidades. Não altera dados clínicos nem
+           pagamentos.
+           Data: 19/10/2026 | Fonte: E1
+
+    RC06 - Administrador da base de dados: cria os utilizadores e atribui-lhes papéis e permissões,
+           faz as cópias de segurança e é o único que pode alterar a estrutura da base de dados.
+           Data: 19/10/2026 | Fonte: E1, PQ
+
+    RC07 - O NIF de um cliente, o número de microchip de um animal, o número de cédula profissional
+           de um veterinário e o código de um medicamento não se podem repetir (são chaves
+           candidatas).
+           Data: 23/10/2026 | Fonte: AD
+
+    RC08 - Todos os dados são obrigatórios, exceto os indicados como opcionais nos requisitos de
+           descrição. Esses ficam vazios (valor nulo) quando a informação não é conhecida ou não se
+           aplica, como prevê a 3.ª regra de Codd.
+           Data: 23/10/2026 | Fonte: AD
+
+    RC09 - Preços e quantidades têm de ser maiores do que zero e o stock nunca pode ser negativo. O
+           estado da consulta e o método de pagamento só aceitam os valores previstos nos requisitos
+           de descrição.
+           Data: 22/10/2026 | Fonte: E4, AD, RV
+
+    RC10 - Um veterinário não pode ter duas consultas agendadas para o mesmo dia e hora, e um animal
+           também não.
+           Data: 20/10/2026 | Fonte: E2, OB
+
+    RC11 - Só se pode passar receita numa consulta já realizada, e no máximo uma por consulta.
+           Data: 21/10/2026 | Fonte: E3, RV
+
+    RC12 - Quando é passada uma receita, o stock de cada medicamento receitado diminui
+           automaticamente na quantidade fornecida. Se algum medicamento não tiver stock suficiente,
+           a receita não é aceite.
+           Data: 05/11/2026 | Fonte: E4, RV
+
+    RC13 - O registo da receita e a atualização do stock formam uma única transação: ou fica tudo
+           gravado, ou nada fica gravado (atomicidade, uma das propriedades ACID).
+           Data: 05/11/2026 | Fonte: E4, RV
+
+    RC14 - O valor a pagar por uma consulta é calculado automaticamente (RM11), e não introduzido à
+           mão.
+           Data: 06/11/2026 | Fonte: E1, RV
+
+    RC15 - Só uma consulta realizada pode passar a paga, e um pagamento registado não pode ser
+           apagado.
+           Data: 20/10/2026 | Fonte: E2, E1, RV
+
+    RC16 - Nenhum registo é apagado: as consultas canceladas mudam de estado e os animais que morrem
+           ou deixam a clínica ficam inativos, mantendo-se todo o histórico.
+           Data: 06/11/2026 | Fonte: E1, RV
+
+    RC17 - Sempre que uma consulta é cancelada, um pagamento é alterado ou o stock de um medicamento
+           muda, fica registado o utilizador, a data, a hora e a operação feita (registo de
+           auditoria).
+           Data: 06/11/2026 | Fonte: E1, RV
+
+    RC18 - É feita uma cópia de segurança completa todos os dias, guardada fora do servidor, e uma
+           cópia extra sempre que a estrutura da base de dados é alterada.
+           Data: 19/10/2026 | Fonte: E1, PQ
+
+    RC19 - Os dados pessoais dos clientes só são usados para a atividade da clínica e só são
+           acessíveis aos perfis autorizados, como exige o RGPD.
+           Data: 23/10/2026 | Fonte: PQ
+
+    Volume de dados esperado
+    O questionário (QU) e a análise documental (AD) permitiram estimar o volume de dados, que será
+usado no cálculo do espaço da base de dados e na escolha dos índices:
+    -Clientes ativos (últimos 5 anos): cerca de 2 400; animais ativos: cerca de 3 100; novos animais
+por ano: cerca de 300.
+    -Funcionários: 4 veterinários, 3 rececionistas e 1 responsável de armazém.
+    -Consultas: cerca de 30 por dia útil (4 veterinários com 7 a 8 consultas cada), ou seja, cerca
+de 7 500 por ano.
+    -Receitas: cerca de 60% das consultas têm receita (cerca de 4 500 por ano), com uma média de 2
+medicamentos por receita (cerca de 9 000 linhas de receita por ano).
+    -Medicamentos no catálogo: cerca de 150; especialidades: 3 (clínica geral, dermatologia e
+ortopedia).
+    -Pesquisas mais frequentes: ficha do animal pelo nome ou pelo NIF do cliente, consultas do dia e
+histórico clínico do animal.
+
+  (8.3) Análise e validação geral dos requisitos
+
+    A validação foi feita antes da modelação porque, como se viu nas aulas, um erro custa tanto mais
+a corrigir quanto mais tarde é descoberto no ciclo de vida. Realizaram-se três reuniões de validação
+(fonte RV), uma por grupo de intervenientes:
+    -04/11/2026: veterinários (consultas, receitas e medicamentos).
+    -05/11/2026: rececionistas e responsável de armazém (clientes, animais, marcações, pagamentos e
+stock).
+    -06/11/2026: direção (validação final de todos os requisitos).
+    Em cada reunião os requisitos foram lidos um a um e verificados quanto a:
+    -Correção: descreve o que realmente acontece na clínica?
+    -Completude: falta alguma informação ou operação?
+    -Consistência: contradiz outro requisito?
+    -Clareza: pode ser lido de duas maneiras?
+    -Verificabilidade: será possível testar se a base de dados o cumpre?
+
+    Anomalias detetadas e ações corretivas
+
+    A1. Receita tratada como um documento à parte.
+    Problema: na primeira versão, a receita era um documento independente, com número e data
+próprios, e não estava definido quantas receitas podia ter uma consulta. Os veterinários explicaram
+que a receita é sempre passada durante a consulta, com a data da consulta, que há consultas sem
+receita (por exemplo, um check-up) e que nunca passam duas receitas na mesma consulta.
+    Ação: a receita passou a ser o conjunto dos medicamentos receitados numa consulta. Uma consulta
+tem no máximo uma receita, uma receita tem pelo menos um medicamento e um medicamento pode ser
+receitado em zero ou mais consultas. Como uma consulta pode ter vários medicamentos e um medicamento
+aparece em várias consultas, este é um relacionamento de muitos para muitos, que dará origem a uma
+nova tabela no modelo lógico.
+    Requisitos afetados: RD12, RD13.
+
+    A2. Quantidade e posologia guardadas no medicamento.
+    Problema: a quantidade e a dose estavam como atributos do medicamento, mas variam de receita
+para receita.
+    Ação: passaram a ser dados de cada medicamento receitado numa consulta, juntamente com o preço
+praticado nesse dia. Tal como no exemplo da fatura visto nas aulas, em que (nº da fatura, código do
+produto) determina a quantidade e o preço de venda, aqui é o par (consulta, medicamento) que
+determina a quantidade, a posologia e o preço. Assim, se o preço de um medicamento mudar, as
+receitas antigas não mudam.
+    Requisitos afetados: RD14, RD15.
+
+    A3. Stock atualizado à mão.
+    Problema: o responsável de armazém avisou que, se o stock fosse atualizado à mão, voltaria a
+ficar errado, como acontece no papel.
+    Ação: o stock passa a diminuir automaticamente quando é passada uma receita, numa única
+transação com a própria receita, e nunca pode ficar negativo. Na implementação, isto será feito com
+um gatilho e com restrições de integridade.
+    Requisitos afetados: RC09, RC12, RC13.
+
+    A4. Preço escrito à mão em cada consulta.
+    Problema: o preço era escrito em cada consulta, mas a direção explicou que cada veterinário tem
+uma só especialidade e que o preço de uma consulta depende apenas dessa especialidade, tal como no
+exemplo da clínica estudado nas aulas. Guardar o preço em cada consulta repetiria o mesmo valor
+milhares de vezes, o tipo de redundância que a normalização procura eliminar.
+    Ação: o preço passou para a especialidade, e o valor a pagar passou a ser calculado
+automaticamente a partir do preço da especialidade e dos medicamentos receitados. Na consulta fica
+apenas o valor efetivamente pago (RD16), para que uma mudança de preço não altere as consultas
+antigas.
+    Requisitos afetados: RD07, RD08, RD16, RM11, RC14.
+
+    A5. Peso guardado na ficha do animal.
+    Problema: o peso estava na ficha do animal, mas muda ao longo da vida, e os veterinários
+precisam da sua evolução para calcular as doses.
+    Ação: o peso passou a ser registado em cada consulta. Como fica associado à data da consulta, é
+possível saber o peso do animal em cada momento (a dimensão temporal da informação, estudada nas
+aulas).
+    Requisitos afetados: RD04, RD09, RM07.
+
+    A6. Pesquisa de fichas só pelo número do animal.
+    Problema: os rececionistas lembraram que muitos clientes não sabem o número do seu animal.
+    Ação: a pesquisa passou a poder ser feita também pelo nome, pelo microchip e pelo NIF do
+cliente.
+    Requisitos afetados: RM03.
+
+    A7. Eliminação de registos (conflito entre intervenientes).
+    Problema: os rececionistas queriam poder apagar consultas canceladas e corrigir pagamentos; a
+direção queria que nada fosse apagado, para manter o histórico.
+    Ação: o conflito foi resolvido a favor da direção. As consultas canceladas mudam de estado, os
+animais que morrem ou deixam a clínica ficam inativos, e os cancelamentos e as alterações a
+pagamentos e ao stock ficam registados (quem, quando e o quê).
+    Requisitos afetados: RC15, RC16, RC17, RM20.
+
+    Depois das correções, a versão 1.1 dos requisitos foi aprovada por todos os intervenientes e
+assinada por Samuel Shalev a 6 de novembro de 2026 (ata no Anexo C). Esta versão é a base da
+modelação conceptual. Cada requisito mantém o seu identificador, para que se possa seguir, ao longo
+do relatório, onde é tratado no modelo conceptual, no modelo lógico e no código SQL.
+
+
+Anexos (para juntar aos anexos do relatório)
+
+  Anexo A - Guião das entrevistas
+
+    Perguntas feitas a todos os entrevistados:
+    1. Descreva um dia normal de trabalho na clínica.
+    2. Que informação usa no seu trabalho e onde a encontra hoje?
+    3. Que problemas tem com o arquivo em papel? Dê um exemplo recente.
+    4. Que informação gostaria de ter e hoje não consegue obter?
+
+    Direção (E1):
+    5. O que espera do novo sistema? Como vai medir se resultou?
+    6. De que relatórios precisa, e com que frequência?
+    7. Quem deve poder ver e alterar cada tipo de informação?
+    8. Qual é o orçamento e o prazo para o projeto?
+
+    Rececionistas (E2):
+    5. Como é marcada, reagendada ou cancelada uma consulta?
+    6. Como é registado um pagamento? O que acontece quando o cliente não paga logo?
+    7. Como procura a ficha de um animal, e quanto tempo demora?
+    8. Que dados pede a um cliente novo?
+
+    Veterinários (E3):
+    5. O que regista durante e no fim de uma consulta?
+    6. Como passa uma receita? Que informação leva cada medicamento?
+    7. Que informação do histórico de um animal consulta antes de uma consulta?
+    8. Quantas consultas faz por dia, e por que motivos?
+
+    Responsável de armazém (E4):
+    5. Como controla hoje o stock dos medicamentos?
+    6. Como sabe que um medicamento está a acabar? E como regista as entradas?
+    7. Que perdas existem (medicamentos em falta, comprados a mais, fora de prazo)?
+    8. Que dados tem cada medicamento?
+
+  Anexo B - Ata da reunião de revisão e aprovação do plano
+
+    Data e hora: 16 de outubro de 2026, 17h30.
+    Local: instalações da VetCare, Lisboa.
+    Presentes: Samuel Shalev (VetCare); [nomes dos elementos] (Bit Core Tech).
+    Ordem de trabalhos:
+    1. Apresentação dos objetivos, da análise de viabilidade e dos recursos.
+    2. Revisão do plano de execução.
+    3. Aprovação do plano.
+    Decisões:
+    -O sistema centra-se nas consultas, receitas, medicamentos e pagamentos; cirurgias e
+internamentos ficam fora do âmbito.
+    -O controlo de stock dos medicamentos é incluído desde o início, a pedido da direção.
+    -Só os clientes e animais com atividade nos últimos 5 anos passam para o sistema.
+    -As entrevistas aos funcionários são feitas ao fim do dia, depois das consultas.
+    -A direção valida os resultados nos marcos M1, M2 e M3.
+    -O plano de execução, versão 1.1, foi aprovado.
+    Próximo passo: início do levantamento de requisitos a 19 de outubro de 2026.
+    Assinaturas: ____________________ (Samuel Shalev)   ____________________ (Gestor de projeto)
+
+  Anexo C - Ata das reuniões de validação dos requisitos
+
+    Datas: 4, 5 e 6 de novembro de 2026.
+    Local: instalações da VetCare, Lisboa.
+    Presentes: 4 de novembro: veterinários e equipa da Bit Core Tech; 5 de novembro: rececionistas,
+responsável de armazém e equipa; 6 de novembro: Samuel Shalev e equipa.
+    Resumo:
+    -Os requisitos (versão 1.0) foram lidos e verificados um a um.
+    -Foram detetadas sete anomalias (A1 a A7, descritas na secção 8.3), todas corrigidas.
+    -A versão 1.1, com 16 requisitos de descrição, 20 de manipulação e 19 de controlo, foi aprovada
+por todos os intervenientes.
+    Próximo passo: início da modelação conceptual a 9 de novembro de 2026.
+    Assinaturas: ____________________ (Samuel Shalev)   ____________________ (Analista de requisitos)
+
+
+Referências usadas nestas secções (para a Bibliografia, em APA)
+
+    Connolly, T. M., & Begg, C. E. (2015). Database systems: A practical approach to design,
+implementation, and management (6.ª ed.). Pearson.
+    Machado, J. (2026). Bases de dados [Diapositivos das aulas teóricas]. Departamento de
+Informática, Escola de Engenharia, Universidade do Minho.
