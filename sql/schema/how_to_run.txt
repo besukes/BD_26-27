@@ -1,0 +1,4 @@
+mysql -u **NOME** -p VetCare < sql/schema/run_all.sql
+
+**NOME** nome que usam para aceder à voss BD , no meu caso é besukes
+Recomendo criarem um ficheiro com o vosso comando específico e porem no gitignore

@@ -1,0 +1,11 @@
+SOURCE 00_database.sql;
+SOURCE 01_codigos_postais.sql;
+SOURCE 02_especialidades.sql;
+SOURCE 03_clientes.sql;
+SOURCE 04_funcionarios.sql;
+SOURCE 05_veterinarios.sql;
+SOURCE 06_animais.sql;
+SOURCE 07_medicamentos.sql;
+SOURCE 08_consultas.sql;
+SOURCE 09_receitas.sql;
+SOURCE 10_auditoria.sql;
