@@ -1,0 +1,303 @@
+% =============================================================================
+%  Secção 5.8 do enunciado: Implementação de procedimentos, funções e gatilhos.
+%  Texto para o capítulo da Implementação Física do relatório (template LaTeX
+%  da UC: usa o estilo de listagem "sql" e os pacotes booktabs e float).
+%  Basta \input{} ou colar no lugar do bloco de instruções da secção.
+% =============================================================================
+\section{Implementação de Procedimentos, Funções e Gatilhos}
+\label{sec:procedimentos}
+
+As vistas e as interrogações das secções anteriores leem os dados; esta
+secção trata das regras que têm de ser cumpridas quando os dados mudam. Os
+objetos estão em \texttt{04\_procedimentos\_funcoes\_gatilhos.sql} (pasta
+\texttt{sql/queries}) e foram
+divididos em três grupos, conforme a função de cada um:
+
+\begin{itemize}
+  \item \textbf{Funções} para os cálculos que são precisos em vários sítios
+        (valor de uma consulta, horário livre, dívida de um cliente);
+  \item \textbf{Gatilhos} para as regras que têm de valer sempre, qualquer
+        que seja a forma como os dados são alterados (RC10--RC12, RC14--RC17);
+  \item \textbf{Procedimentos} para as operações do dia-a-dia dos requisitos
+        de manipulação (RM02, RM05, RM06, RM09, RM10), com as validações e as
+        mensagens de erro de cada uma.
+\end{itemize}
+
+Esta divisão faz com que uma regra fique escrita num só lugar. Por exemplo, a
+regra de que um veterinário não pode ter duas consultas à mesma hora (RC10)
+está na função \texttt{fn\_horario\_livre}; o procedimento de marcação usa-a
+para dar uma mensagem clara à receção, e o gatilho de \texttt{Consulta} usa-a
+para que nem um \texttt{INSERT} feito à mão a contorne. Os erros de regras de
+negócio são lançados com \texttt{SIGNAL SQLSTATE '45000'} e uma mensagem em
+português, que a aplicação mostra ao utilizador.
+
+\subsection{Funções}
+
+A Tabela~\ref{tab:funcoes} resume as funções. Todas são declaradas
+\texttt{READS SQL DATA}, porque leem tabelas mas não as alteram.
+
+\begin{table}[H]
+  \centering
+  \caption{Funções implementadas.}
+  \label{tab:funcoes}
+  \footnotesize
+  \begin{tabular}{p{5.0cm}>{\raggedright\arraybackslash}p{6.8cm}>{\raggedright\arraybackslash}p{1.8cm}}
+    \toprule
+    \textbf{Função} & \textbf{Devolve} & \textbf{Req.}\\
+    \midrule
+    \texttt{fn\_valor\_consulta(} \texttt{consulta)} & Preço da especialidade do veterinário + soma de quantidade $\times$ preço unitário da receita; \texttt{NULL} se a consulta não existir & RM11, RC14\\
+    \texttt{fn\_horario\_livre(vet, animal,} \texttt{data, hora, ignorar)} & Verdadeiro se nem o veterinário nem o animal têm outra consulta não cancelada nesse dia e hora; \texttt{ignorar} é a própria consulta, ao reagendar & RC10, RM02\\
+    \texttt{fn\_divida\_cliente(} \texttt{cliente)} & Soma do valor das consultas realizadas e ainda não pagas de todos os animais do cliente & RM12\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+A função \texttt{fn\_valor\_consulta} aplica a mesma regra que a vista
+\texttt{vw\_valor\_consulta} da secção das vistas, mas para uma só
+consulta, para poder ser usada dentro do procedimento e do gatilho do
+pagamento. Os testes confirmam que as duas dão o mesmo valor em todas as
+consultas do povoamento.
+
+\begin{lstlisting}[style=sql, caption={Função que calcula o valor de uma consulta (RM11, RC14).}, label={lst:fn-valor}]
+CREATE FUNCTION fn_valor_consulta(p_id_consulta INT)
+RETURNS DECIMAL(8,2)
+READS SQL DATA
+BEGIN
+  DECLARE v_preco DECIMAL(8,2);
+  DECLARE v_medicamentos DECIMAL(8,2);
+
+  SELECT e.preco INTO v_preco
+    FROM Consulta co
+    JOIN Veterinario v   ON v.id_funcionario   = co.id_veterinario
+    JOIN Especialidade e ON e.id_especialidade = v.id_especialidade
+   WHERE co.id_consulta = p_id_consulta;
+
+  IF v_preco IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT COALESCE(SUM(r.quantidade * r.preco_unitario), 0) INTO v_medicamentos
+    FROM Receita r
+   WHERE r.id_consulta = p_id_consulta;
+
+  RETURN v_preco + v_medicamentos;
+END
+\end{lstlisting}
+
+\subsection{Gatilhos}
+
+Os gatilhos (Tabela~\ref{tab:gatilhos}) garantem as regras de controlo
+mesmo quando alguém altera as tabelas diretamente, sem passar pelos
+procedimentos. São criados depois do povoamento, por isso as consultas e as
+receitas históricas não são verificadas de novo nem mexem no stock.
+
+\begin{table}[H]
+  \centering
+  \caption{Gatilhos implementados.}
+  \label{tab:gatilhos}
+  \footnotesize
+  \begin{tabular}{p{3.6cm}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{6.4cm}>{\raggedright\arraybackslash}p{1.6cm}}
+    \toprule
+    \textbf{Gatilho} & \textbf{Momento} & \textbf{O que faz} & \textbf{Req.}\\
+    \midrule
+    \texttt{trg\_consulta\_bi} & antes de \texttt{INSERT} em Consulta & Consulta nova fica agendada; animal ativo; quem marca é rececionista; horário livre & RC10, RD11\\
+    \texttt{trg\_consulta\_bu} & antes de \texttt{UPDATE} em Consulta & Só aceita as mudanças de estado previstas; horário livre ao reagendar; consulta cancelada ou paga não muda; valor pago = valor calculado & RC10, RC14, RC15\\
+    \texttt{trg\_consulta\_au} & depois de \texttt{UPDATE} em Consulta & Regista cancelamentos, pagamentos, alterações de pagamento e reagendamentos na auditoria & RC17, RM20\\
+    \texttt{trg\_receita\_bi} & antes de \texttt{INSERT} em Receita & Consulta realizada; stock suficiente (linha bloqueada com \texttt{FOR UPDATE}); preço atual se não for indicado & RC11, RC12, RD14\\
+    \texttt{trg\_receita\_ai} & depois de \texttt{INSERT} em Receita & Baixa o stock na quantidade fornecida & RC12, RC13\\
+    \texttt{trg\_medicamento\_au} & depois de \texttt{UPDATE} em Medicamento & Regista entradas e saídas de stock e mudanças de preço na auditoria & RC17\\
+    \texttt{trg\_consulta\_bd},\newline \texttt{trg\_animal\_bd} & antes de \texttt{DELETE} & Consultas e animais não se apagam: cancelam-se ou ficam inativos & RC16\\
+    \texttt{trg\_receita\_bu},\newline \texttt{trg\_receita\_bd} & antes de \texttt{UPDATE} ou \texttt{DELETE} em Receita & Uma receita passada não muda (o stock ficaria errado) nem se apaga & RC12, RC16\\
+    \texttt{trg\_auditoria\_bu},\newline \texttt{trg\_auditoria\_bd} & antes de \texttt{UPDATE} ou \texttt{DELETE} em Auditoria & A auditoria só cresce, para servir de prova & RC17\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+O gatilho \texttt{trg\_consulta\_bu} concretiza o ciclo de vida da consulta
+dos requisitos RD09, RD16 e RC15: uma consulta agendada pode ser realizada ou
+cancelada, uma consulta realizada pode ser paga, e \enquote{paga} e
+\enquote{cancelada} são estados finais. Qualquer outra passagem é recusada.
+Quando a consulta passa a paga, o gatilho substitui o valor que vier no
+\texttt{UPDATE} pelo valor de \texttt{fn\_valor\_consulta}, por isso o valor
+nunca é introduzido à mão (RC14).
+
+\begin{lstlisting}[style=sql, caption={Ciclo de vida da consulta no gatilho trg\_consulta\_bu (excerto).}, label={lst:trg-consulta}]
+CREATE TRIGGER trg_consulta_bu
+BEFORE UPDATE ON Consulta
+FOR EACH ROW
+BEGIN
+  IF OLD.estado <> NEW.estado
+     AND NOT ((OLD.estado = 'agendada'  AND NEW.estado IN ('realizada', 'cancelada'))
+           OR (OLD.estado = 'realizada' AND NEW.estado = 'paga')) THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Mudança de estado da consulta não permitida.';
+  END IF;
+  -- ... (consulta cancelada não muda; horário livre ao reagendar;
+  --      numa consulta paga só se corrige o pagamento)
+  IF NEW.estado = 'paga' THEN
+    SET NEW.valor_pago = fn_valor_consulta(OLD.id_consulta);
+  END IF;
+END
+\end{lstlisting}
+
+Na auditoria (RC17) grava-se \texttt{USER()}, a conta com que o funcionário
+se ligou, e não \texttt{CURRENT\_USER()}, que dentro de um gatilho ou de um
+procedimento devolve a conta que o criou (o \emph{definer}). O motivo de um
+cancelamento não existe na tabela \texttt{Consulta}; o procedimento de
+cancelamento passa-o ao gatilho numa variável de sessão
+(\texttt{@vc\_motivo\_cancelamento}), que limpa logo a seguir. Da mesma forma,
+o gatilho da receita indica ao gatilho do medicamento de que consulta veio
+cada saída de stock.
+
+\subsection{Procedimentos}
+
+Os procedimentos (Tabela~\ref{tab:procedimentos}) correspondem às operações
+de escrita dos requisitos de manipulação, que na secção das interrogações
+estavam escritas em SQL simples. Na criação de utilizadores cada
+perfil deve receber \texttt{EXECUTE} apenas nos procedimentos que lhe dizem
+respeito; assim, por exemplo, o veterinário passa receitas sem ter permissão
+para alterar diretamente o stock (RC02).
+
+\begin{table}[H]
+  \centering
+  \caption{Procedimentos implementados.}
+  \label{tab:procedimentos}
+  \footnotesize
+  \begin{tabular}{p{4.2cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{6.0cm}>{\raggedright\arraybackslash}p{1.8cm}}
+    \toprule
+    \textbf{Procedimento} & \textbf{Perfil} & \textbf{O que faz} & \textbf{Req.}\\
+    \midrule
+    \texttt{sp\_agendar\_consulta} & REC & Marca uma consulta no futuro, com horário livre, e devolve o número & RM02, RC10\\
+    \texttt{sp\_reagendar\_consulta} & REC & Muda o dia e a hora de uma consulta agendada & RM02, RC10\\
+    \texttt{sp\_cancelar\_consulta} & REC & Passa a consulta a cancelada, com o motivo na auditoria & RM02, RC16, RC17\\
+    \texttt{sp\_registar\_resultado} & VET & Regista peso e relatório; a consulta passa a realizada & RM05\\
+    \texttt{sp\_passar\_receita} & VET & Grava a receita e baixa o stock numa só transação & RM06, RC11--RC13\\
+    \texttt{sp\_registar\_pagamento} & REC & Calcula o valor e regista o pagamento de uma consulta realizada & RM10, RC14, RC15\\
+    \texttt{sp\_entrada\_stock} & ARM & Soma unidades ao stock de um medicamento & RM09, RC17\\
+    \texttt{sp\_inativar\_animal} & REC & Inativa o animal e cancela as consultas que tinha agendadas, numa só transação & RM01, RC16\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Caso de Aplicação de Transações: Passar uma Receita}
+
+O procedimento \texttt{sp\_passar\_receita} é o exemplo de transação pedido.
+Uma receita pode ter vários medicamentos, e cada um tem de baixar o seu stock
+(RC12). Se o terceiro medicamento de uma receita não tiver stock suficiente,
+não pode ficar gravada uma receita a meio, com os dois primeiros medicamentos
+já retirados do stock: ou fica a receita inteira com o stock atualizado, ou
+não fica nada (RC13, atomicidade).
+
+Os medicamentos chegam numa lista JSON, um objeto por medicamento. O
+procedimento abre uma transação, verifica que a consulta está realizada e
+ainda não tem receita (RC11) e insere as linhas uma a uma. Por cada linha, o
+gatilho \texttt{trg\_receita\_bi} confirma o stock e \texttt{trg\_receita\_ai}
+baixa-o. Se alguma linha falhar, o \emph{handler} faz \texttt{ROLLBACK}, que
+desfaz as linhas já inseridas, o stock já retirado e os registos de auditoria
+dessas saídas, e devolve o erro original com \texttt{RESIGNAL}.
+
+\begin{lstlisting}[style=sql, caption={Procedimento sp\_passar\_receita, com a transação (RM06, RC11--RC13).}, label={lst:sp-receita}]
+CREATE PROCEDURE sp_passar_receita(
+  IN p_id_consulta  INT,
+  IN p_medicamentos JSON)
+BEGIN
+  DECLARE v_n      INT;
+  DECLARE v_i      INT DEFAULT 0;
+  DECLARE v_estado VARCHAR(10);
+  DECLARE v_item   JSON;
+
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;              -- devolve o erro original a quem chamou
+  END;
+
+  IF p_medicamentos IS NULL OR JSON_TYPE(p_medicamentos) <> 'ARRAY'
+     OR JSON_LENGTH(p_medicamentos) = 0 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'A receita tem de ter pelo menos um medicamento.';
+  END IF;
+  SET v_n = JSON_LENGTH(p_medicamentos);
+
+  START TRANSACTION;
+
+  SELECT estado INTO v_estado
+    FROM Consulta
+   WHERE id_consulta = p_id_consulta
+     FOR UPDATE;
+
+  IF v_estado IS NULL OR v_estado <> 'realizada' THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Só se pode passar receita numa consulta realizada.';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM Receita WHERE id_consulta = p_id_consulta) THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Esta consulta já tem receita (no máximo uma por consulta).';
+  END IF;
+
+  WHILE v_i < v_n DO
+    SET v_item = JSON_EXTRACT(p_medicamentos, CONCAT('$[', v_i, ']'));
+    INSERT INTO Receita (id_consulta, id_medicamento, quantidade, dose,
+                         frequencia, duracao_dias, preco_unitario)
+    VALUES (p_id_consulta,
+            JSON_EXTRACT(v_item, '$.medicamento'),
+            JSON_EXTRACT(v_item, '$.quantidade'),
+            JSON_UNQUOTE(JSON_EXTRACT(v_item, '$.dose')),
+            JSON_UNQUOTE(JSON_EXTRACT(v_item, '$.frequencia')),
+            JSON_EXTRACT(v_item, '$.duracao'),
+            NULL);                     -- o gatilho põe o preço atual
+    SET v_i = v_i + 1;
+  END WHILE;
+
+  COMMIT;
+END
+\end{lstlisting}
+
+O excerto seguinte mostra a chamada do teste. O Milbemax tem 40 unidades e o
+Metacam só 6. O primeiro medicamento é inserido e o seu stock baixa para 38,
+mas o segundo falha; depois do \texttt{ROLLBACK}, a consulta 22 continua sem
+receita e o Milbemax volta a ter 40 unidades.
+
+\begin{lstlisting}[style=sql, caption={Receita recusada por falta de stock e desfeita por inteiro.}, label={lst:receita-rollback}]
+CALL sp_passar_receita(22, '[
+  {"medicamento": 1, "quantidade": 2,   "dose": "1",
+   "frequencia": "única", "duracao": 1},
+  {"medicamento": 4, "quantidade": 100, "dose": "1",
+   "frequencia": "única", "duracao": 1}]');
+-- ERROR 1644 (45000): Stock insuficiente do medicamento 4:
+--                     pedidas 100, disponíveis 6.
+
+SELECT COUNT(*) FROM Receita WHERE id_consulta = 22;          -- 0
+SELECT stock FROM Medicamento WHERE id_medicamento = 1;       -- 40
+\end{lstlisting}
+
+A transação também trata da concorrência (isolamento). A consulta é lida com
+\texttt{FOR UPDATE}, para que dois pedidos ao mesmo tempo não passem duas
+receitas na mesma consulta, e o gatilho lê o stock de cada medicamento com
+\texttt{FOR UPDATE}, para que duas receitas simultâneas não gastem as mesmas
+unidades. Isto foi testado com duas sessões: com o Metacam a 6 unidades, a
+sessão A receitou 5 e ficou 3 segundos sem confirmar; a sessão B, que pedia
+também 5, ficou à espera do bloqueio e, quando A fez \texttt{COMMIT}, recebeu
+o erro \enquote{Stock insuficiente\ldots{} disponíveis 1}, em vez de deixar o
+stock negativo.
+
+Como \texttt{START TRANSACTION} confirma uma transação que já estivesse
+aberta na sessão, o procedimento deve ser chamado fora de outras transações.
+O procedimento \texttt{sp\_inativar\_animal} segue o mesmo padrão: inativar o
+animal e cancelar as consultas que ainda tinha agendadas é uma só transação,
+para nunca ficar um animal inativo com consultas marcadas.
+
+\subsection{Testes}
+
+O script \texttt{testes\_procedimentos.sql} (pasta \texttt{sql/testes}) corre
+depois de todos os outros (o \texttt{testar.sh}, na mesma pasta, cria a base de
+dados de raiz e corre tudo pela ordem) e tem 77 testes automáticos: para cada procedimento, função e gatilho,
+o caso normal e os casos que têm de ser recusados, com a mensagem de erro
+esperada. Por exemplo, verifica que um \texttt{INSERT} feito à mão numa hora
+ocupada é recusado, que um valor pago escrito à mão (1,00~€) é substituído
+pelo valor calculado (42,60~€), que a auditoria regista quem cancelou e
+porquê, e que uma consulta, um animal ou um registo de auditoria não podem ser
+apagados. Os 77 testes passam em MySQL~8.0.46. As datas das marcações são
+relativas ao dia em que o script corre, para que os testes continuem a passar
+depois da data de referência do povoamento.
