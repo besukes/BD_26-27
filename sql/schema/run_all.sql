@@ -1,5 +1,5 @@
 SOURCE 00_database.sql;
-SOURCE 01_codigos_postais.sql;
+SOURCE 01_codpostal.sql;
 SOURCE 02_especialidades.sql;
 SOURCE 03_clientes.sql;
 SOURCE 04_funcionarios.sql;

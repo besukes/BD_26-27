@@ -1,4 +1,15 @@
-mysql -u **NOME** -p VetCare < sql/schema/run_all.sql
+cd sql/schema
+mysql -u **NOME** -p < run_all.sql
 
 **NOME** nome que usam para aceder à voss BD , no meu caso é besukes
 Recomendo criarem um ficheiro com o vosso comando específico e porem no gitignore
+
+Notas:
+- O comando tem de correr dentro de sql/schema, porque o SOURCE do run_all.sql procura
+  os ficheiros na pasta onde o mysql foi chamado.
+- Não é preciso indicar a BD (VetCare) no comando: o 00_database.sql cria-a.
+- As tabelas usam CREATE TABLE IF NOT EXISTS. Para recriar tudo de raiz depois de mudar
+  uma tabela: DROP SCHEMA VetCare; e voltar a correr o run_all.sql.
+- Depois do esquema, pela ordem: sql/povoamento/povoamento.sql, sql/queries/01_vistas.sql,
+  sql/queries/02_interrogacoes.sql e sql/queries/03_indices.sql
+  (ou tudo de uma vez com sql/testes/testar.sh).
