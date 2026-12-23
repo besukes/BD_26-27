@@ -11,7 +11,5 @@ Notas:
 - As tabelas usam CREATE TABLE IF NOT EXISTS. Para recriar tudo de raiz depois de mudar
   uma tabela: DROP SCHEMA VetCare; e voltar a correr o run_all.sql.
 - Depois do esquema, pela ordem: sql/povoamento/povoamento.sql, sql/queries/01_vistas.sql,
-  sql/queries/02_interrogacoes.sql, sql/queries/03_indices.sql e
-  sql/queries/04_procedimentos_funcoes_gatilhos.sql
-  (ou tudo de uma vez com sql/testes/testar.sh, que no fim corre os testes
-  sql/testes/testes_procedimentos.sql).
+  sql/queries/02_interrogacoes.sql e sql/queries/03_indices.sql
+  (ou tudo de uma vez com sql/testes/testar.sh).
