@@ -4,7 +4,7 @@
 USE VetCare;
 
 -- RC17: registo de auditoria (cancelamentos, pagamentos e movimentos de stock).
--- Preenchido pelos gatilhos da secção 5.8.
+-- Preenchido pelos gatilhos de sql/gatilhos/gatilhos.sql.
 CREATE TABLE IF NOT EXISTS Auditoria (
   id_auditoria  INT           NOT NULL AUTO_INCREMENT,
   tabela        VARCHAR(30)   NOT NULL,

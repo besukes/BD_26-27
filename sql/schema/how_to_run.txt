@@ -11,5 +11,7 @@ Notas:
 - As tabelas usam CREATE TABLE IF NOT EXISTS. Para recriar tudo de raiz depois de mudar
   uma tabela: DROP SCHEMA VetCare; e voltar a correr o run_all.sql.
 - Depois do esquema, pela ordem: sql/povoamento/povoamento.sql, sql/queries/01_vistas.sql,
-  sql/queries/02_interrogacoes.sql e sql/queries/03_indices.sql
+  sql/gatilhos/gatilhos.sql, sql/queries/02_interrogacoes.sql e sql/queries/03_indices.sql
   (ou tudo de uma vez com sql/testes/testar.sh).
+- Se o gatilhos.sql der o erro 1419 (o utilizador não tem privilégios de administração),
+  correr uma vez como root: SET PERSIST log_bin_trust_function_creators = 1;

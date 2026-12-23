@@ -74,11 +74,11 @@ SELECT nome_comercial, stock, stock_minimo, em_falta
  ORDER BY em_falta DESC;
 
 -- -----------------------------------------------------------------------------
--- RM11. Valor a pagar por uma consulta (preço da especialidade + medicamentos).
+-- RM11. Valor a pagar por uma consulta (preço da consulta + medicamentos).
 -- -----------------------------------------------------------------------------
 SET @id_consulta = 17;
 
-SELECT id_consulta, especialidade, preco_especialidade, custo_medicamentos, valor_total
+SELECT id_consulta, especialidade, preco_consulta, custo_medicamentos, valor_total
   FROM vw_valor_consulta
  WHERE id_consulta = @id_consulta;
 
@@ -241,8 +241,8 @@ SELECT id_consulta, data_consulta, hora, animal, veterinario,
 
 -- =============================================================================
 -- PARTE B — Operações de manipulação (corre numa transação desfeita no fim)
--- Na 5.8 estas operações passam a procedimentos, e o stock e a auditoria
--- passam a ser atualizados por gatilhos; aqui ficam escritas em SQL simples.
+-- Precisa dos gatilhos de sql/gatilhos/gatilhos.sql, que validam as marcações,
+-- preenchem o preço da consulta e escrevem a auditoria.
 -- =============================================================================
 
 START TRANSACTION;
@@ -267,13 +267,14 @@ SELECT animal, cliente, email_cliente, telefones FROM vw_ficha_animal WHERE id_a
 -- -----------------------------------------------------------------------------
 -- RM02. Agendar, reagendar e cancelar uma consulta.
 --       Antes de agendar, verifica-se se o veterinário e o animal estão livres
---       nesse dia e hora (RC10); a regra é imposta por gatilho na 5.8.
+--       nesse dia e hora (RC10); a regra é imposta por gatilho.
+--       As datas são relativas a hoje, para o script correr em qualquer dia.
 -- -----------------------------------------------------------------------------
-SET @dia = '2026-12-22', @hora = '11:00', @vet = 1, @rececionista = 5;
+SET @dia = CURDATE() + INTERVAL 7 DAY, @hora = '11:00', @vet = 1, @rececionista = 5;
 
 SELECT COUNT(*) AS conflitos
   FROM Consulta
- WHERE data = @dia AND hora = @hora AND estado = 'agendada'
+ WHERE data = @dia AND hora = @hora AND estado <> 'cancelada'
    AND (id_veterinario = @vet OR id_animal = @novo_animal);
 
 INSERT INTO Consulta (data, hora, motivo, id_animal, id_veterinario, id_rececionista, data_marcacao)
@@ -281,14 +282,13 @@ VALUES (@dia, @hora, 'Primeira consulta', @novo_animal, @vet, @rececionista, CUR
 SET @nova_consulta = LAST_INSERT_ID();
 
 -- reagendar
-UPDATE Consulta SET data = '2026-12-23', hora = '10:30'
+UPDATE Consulta SET data = @dia + INTERVAL 1 DAY, hora = '10:30'
  WHERE id_consulta = @nova_consulta AND estado = 'agendada';
 
--- cancelar (nenhum registo é apagado, RC16) e registar quem cancelou (RC17)
+-- cancelar (nenhum registo é apagado, RC16); o gatilho regista quem cancelou (RC17)
+SET @motivo_cancelamento = 'Teste RM02';
 UPDATE Consulta SET estado = 'cancelada'
  WHERE id_consulta = @nova_consulta AND estado = 'agendada';
-INSERT INTO Auditoria (tabela, id_registo, operacao, detalhe, utilizador)
-VALUES ('Consulta', @nova_consulta, 'cancelamento', 'Teste RM02', CURRENT_USER());
 
 -- -----------------------------------------------------------------------------
 -- RM05. O veterinário regista o resultado de uma consulta agendada.
@@ -338,5 +338,11 @@ UPDATE Consulta co
 
 SELECT id_consulta, estado, valor_pago, metodo_pagamento FROM Consulta WHERE id_consulta = @id_consulta;
 SELECT nome_comercial, stock FROM Medicamento WHERE id_medicamento IN (4, 6);
+
+-- RC17: registos de auditoria que os gatilhos escreveram nesta transação.
+SELECT tabela, id_registo, operacao, detalhe
+  FROM Auditoria
+ WHERE data_hora >= CURDATE()
+ ORDER BY id_auditoria;
 
 ROLLBACK;

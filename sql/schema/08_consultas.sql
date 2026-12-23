@@ -5,6 +5,8 @@ USE VetCare;
 
 -- RD09–RD11, RD16: consulta, com o rececionista que a marcou e o pagamento
 -- (atributo composto opcional: valor, data e método).
+-- preco é o preço da especialidade no momento da marcação: se a especialidade
+-- mudar de preço, as consultas já marcadas mantêm o seu.
 -- Peso e relatório só são preenchidos quando a consulta é realizada.
 CREATE TABLE IF NOT EXISTS Consulta (
   id_consulta       INT           NOT NULL AUTO_INCREMENT,
@@ -19,6 +21,7 @@ CREATE TABLE IF NOT EXISTS Consulta (
   id_veterinario    INT           NOT NULL,
   id_rececionista   INT           NOT NULL,
   data_marcacao     DATE          NOT NULL,
+  preco             DECIMAL(8,2)  NOT NULL,
   valor_pago        DECIMAL(8,2)  NULL,
   data_pagamento    DATE          NULL,
   metodo_pagamento  ENUM('numerario','multibanco','mbway') NULL,
@@ -30,6 +33,7 @@ CREATE TABLE IF NOT EXISTS Consulta (
   CONSTRAINT fk_consulta_rececionista FOREIGN KEY (id_rececionista)
     REFERENCES Funcionario (id_funcionario),
   CONSTRAINT ck_consulta_peso CHECK (peso IS NULL OR peso > 0),
+  CONSTRAINT ck_consulta_preco CHECK (preco > 0),
   CONSTRAINT ck_consulta_marcacao CHECK (data_marcacao <= data),
   -- realizada/paga => peso e relatório preenchidos
   CONSTRAINT ck_consulta_resultado CHECK (

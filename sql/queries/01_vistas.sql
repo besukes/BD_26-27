@@ -87,9 +87,9 @@ SELECT co.id_consulta,
 -- -----------------------------------------------------------------------------
 -- V4. Valor a pagar por consulta                             (RM11, RC14)
 -- Perfis: rececionista, direção.
--- Valor = preço da especialidade do veterinário + soma(quantidade x preço
+-- Valor = preço da consulta (guardado na marcação) + soma(quantidade x preço
 -- unitário) dos medicamentos receitados. Consultas sem receita: só o preço da
--- especialidade (LEFT JOIN + COALESCE). Só faz sentido para consultas
+-- consulta (LEFT JOIN + COALESCE). Só faz sentido para consultas
 -- realizadas ou pagas.
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE VIEW vw_valor_consulta AS
@@ -100,9 +100,9 @@ SELECT co.id_consulta,
        co.id_veterinario,
        e.id_especialidade,
        e.designacao                                        AS especialidade,
-       e.preco                                             AS preco_especialidade,
+       co.preco                                            AS preco_consulta,
        COALESCE(SUM(r.quantidade * r.preco_unitario), 0)   AS custo_medicamentos,
-       e.preco + COALESCE(SUM(r.quantidade * r.preco_unitario), 0) AS valor_total,
+       co.preco + COALESCE(SUM(r.quantidade * r.preco_unitario), 0) AS valor_total,
        co.valor_pago,
        co.data_pagamento,
        co.metodo_pagamento
@@ -112,7 +112,7 @@ SELECT co.id_consulta,
   LEFT JOIN Receita r   ON r.id_consulta      = co.id_consulta
  WHERE co.estado IN ('realizada', 'paga')
  GROUP BY co.id_consulta, co.data, co.estado, co.id_animal, co.id_veterinario,
-          e.id_especialidade, e.designacao, e.preco,
+          e.id_especialidade, e.designacao, co.preco,
           co.valor_pago, co.data_pagamento, co.metodo_pagamento;
 
 -- -----------------------------------------------------------------------------

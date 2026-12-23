@@ -90,39 +90,41 @@ INSERT INTO Medicamento (id_medicamento, nome_comercial, principio_ativo, forma_
 
 -- Consultas: 2025 e 2026 realizadas/pagas, algumas realizadas por pagar,
 -- canceladas e agendadas para a semana de 21/12/2026.
+-- O preço é o da especialidade no dia da marcação. A consulta 2 é anterior à
+-- subida da Dermatologia de 40 para 45 euros, por isso mantém os 40.
 INSERT INTO Consulta (id_consulta, data, hora, motivo, estado, peso, relatorio,
-                      id_animal, id_veterinario, id_rececionista, data_marcacao,
+                      id_animal, id_veterinario, id_rececionista, data_marcacao, preco,
                       valor_pago, data_pagamento, metodo_pagamento) VALUES
-  (1,  '2025-03-10', '09:30', 'Vacinação antirrábica', 'paga',      18.50, 'Animal saudável. Vacina antirrábica administrada.',              1,  1, 5, '2025-03-01',  45.00, '2025-03-10', 'multibanco'),
-  (2,  '2025-06-12', '10:00', 'Coceira persistente',   'paga',      18.20, 'Dermatite atópica. Inicia oclacitinib.',                         1,  3, 6, '2025-06-05', 105.00, '2025-06-12', 'mbway'),
-  (3,  '2025-06-20', '11:00', 'Vacinação anual',       'paga',      32.00, 'Bom estado geral. Vacina administrada.',                         8,  2, 5, '2025-06-10',  45.00, '2025-06-20', 'numerario'),
-  (4,  '2025-09-03', '15:00', 'Claudicação',           'paga',      19.00, 'Displasia ligeira da anca. Anti-inflamatório 20 dias.',          1,  4, 7, '2025-08-28',  79.00, '2025-09-03', 'multibanco'),
-  (5,  '2025-11-15', '09:00', 'Check-up',              'paga',       4.30, 'Sem alterações.',                                                2,  1, 5, '2025-11-10',  30.00, '2025-11-15', 'numerario'),
-  (6,  '2025-12-02', '16:30', 'Check-up anual',        'paga',       0.45, 'Plumagem e bico normais.',                                       6,  2, 6, '2025-11-25',  30.00, '2025-12-02', 'mbway'),
-  (7,  '2026-01-14', '10:30', 'Diarreia',              'paga',      12.40, 'Gastroenterite. Antibiótico 7 dias e dieta.',                    4,  1, 5, '2026-01-13',  41.90, '2026-01-14', 'multibanco'),
-  (8,  '2026-02-05', '14:00', 'Otite',                 'paga',      22.10, 'Otite externa bilateral. Gotas 10 dias.',                        5,  3, 6, '2026-01-30',  59.30, '2026-02-05', 'mbway'),
-  (9,  '2026-03-18', '11:30', 'Vómitos',               'paga',       4.10, 'Gastrite. Antibiótico 5 dias.',                                  3,  2, 7, '2026-03-16',  39.00, '2026-03-18', 'numerario'),
-  (10, '2026-04-22', '09:30', 'Dor articular',         'paga',      35.60, 'Artrose avançada. Analgesia e anti-inflamatório.',              11,  4, 5, '2026-04-15', 109.75, '2026-04-22', 'multibanco'),
-  (11, '2026-05-10', '10:00', 'Check-up',              'paga',      18.30, 'Pele melhorou. Peso estável.',                                   1,  2, 6, '2026-05-02',  30.00, '2026-05-10', 'mbway'),
-  (12, '2026-06-08', '15:30', 'Queda de pelo',         'paga',       4.25, 'Dermatite alérgica. Oclacitinib 20 dias.',                       7,  3, 5, '2026-06-01',  87.00, '2026-06-08', 'multibanco'),
-  (13, '2026-07-01', '09:00', 'Vacinação',             'paga',      12.80, 'Vacina antirrábica administrada.',                               4,  2, 7, '2026-06-20',  45.00, '2026-07-01', 'numerario'),
-  (14, '2026-07-15', '16:00', 'Desparasitação',        'paga',       4.40, 'Desparasitação interna e externa.',                             12,  1, 6, '2026-07-10',  51.40, '2026-07-15', 'mbway'),
-  (15, '2026-08-20', '11:00', 'Check-up',              'cancelada', NULL,  NULL,                                                             10,  1, 5, '2026-08-01',   NULL, NULL,         NULL),
-  (16, '2026-09-09', '10:30', 'Check-up',              'paga',       5.10, 'Sem alterações.',                                               10,  2, 6, '2026-09-01',  30.00, '2026-09-09', 'numerario'),
-  (17, '2026-10-05', '14:30', 'Dermatite',             'realizada', 18.70, 'Recidiva de dermatite atópica. Oclacitinib e antiparasitário.',  1,  3, 7, '2026-10-01',   NULL, NULL,         NULL),
-  (18, '2026-11-12', '09:30', 'Tosse',                 'realizada',  4.35, 'Traqueobronquite. Antibiótico 7 dias.',                          2,  1, 5, '2026-11-10',   NULL, NULL,         NULL),
-  (19, '2026-11-28', '10:00', 'Coxeia',                'realizada', 13.10, 'Entorse do carpo. Anti-inflamatório.',                           4,  4, 6, '2026-11-20',   NULL, NULL,         NULL),
-  (20, '2026-12-03', '15:00', 'Vacinação',             'cancelada', NULL,  NULL,                                                              5,  2, 7, '2026-11-25',   NULL, NULL,         NULL),
-  (21, '2026-12-10', '11:30', 'Check-up',              'paga',       4.20, 'Sem alterações.',                                                3,  1, 5, '2026-12-01',  30.00, '2026-12-10', 'multibanco'),
-  (22, '2026-12-16', '09:00', 'Check-up',              'realizada',  0.46, 'Sem alterações.',                                                6,  1, 6, '2026-12-10',   NULL, NULL,         NULL),
-  (23, '2026-12-21', '09:00', 'Vacinação',             'agendada',  NULL,  NULL,                                                              7,  1, 5, '2026-12-15',   NULL, NULL,         NULL),
-  (24, '2026-12-21', '09:30', 'Check-up',              'agendada',  NULL,  NULL,                                                             12,  1, 6, '2026-12-16',   NULL, NULL,         NULL),
-  (25, '2026-12-21', '10:00', 'Prurido',               'agendada',  NULL,  NULL,                                                              5,  3, 7, '2026-12-17',   NULL, NULL,         NULL),
-  (26, '2026-12-21', '11:00', 'Controlo de entorse',   'agendada',  NULL,  NULL,                                                              4,  4, 5, '2026-12-18',   NULL, NULL,         NULL),
-  (27, '2026-12-21', '09:00', 'Vómitos',               'agendada',  NULL,  NULL,                                                              3,  2, 6, '2026-12-19',   NULL, NULL,         NULL),
-  (28, '2026-12-22', '10:00', 'Check-up',              'agendada',  NULL,  NULL,                                                             10,  2, 5, '2026-12-19',   NULL, NULL,         NULL),
-  (29, '2026-12-22', '14:00', 'Otite',                 'cancelada', NULL,  NULL,                                                              2,  3, 6, '2026-12-12',   NULL, NULL,         NULL),
-  (30, '2026-12-23', '16:00', 'Desparasitação',        'agendada',  NULL,  NULL,                                                              1,  1, 7, '2026-12-19',   NULL, NULL,         NULL);
+  (1,  '2025-03-10', '09:30', 'Vacinação antirrábica', 'paga',      18.50, 'Animal saudável. Vacina antirrábica administrada.',              1,  1, 5, '2025-03-01', 30.00,  45.00, '2025-03-10', 'multibanco'),
+  (2,  '2025-06-12', '10:00', 'Coceira persistente',   'paga',      18.20, 'Dermatite atópica. Inicia oclacitinib.',                         1,  3, 6, '2025-06-05', 40.00, 100.00, '2025-06-12', 'mbway'),
+  (3,  '2025-06-20', '11:00', 'Vacinação anual',       'paga',      32.00, 'Bom estado geral. Vacina administrada.',                         8,  2, 5, '2025-06-10', 30.00,  45.00, '2025-06-20', 'numerario'),
+  (4,  '2025-09-03', '15:00', 'Claudicação',           'paga',      19.00, 'Displasia ligeira da anca. Anti-inflamatório 20 dias.',          1,  4, 7, '2025-08-28', 55.00,  79.00, '2025-09-03', 'multibanco'),
+  (5,  '2025-11-15', '09:00', 'Check-up',              'paga',       4.30, 'Sem alterações.',                                                2,  1, 5, '2025-11-10', 30.00,  30.00, '2025-11-15', 'numerario'),
+  (6,  '2025-12-02', '16:30', 'Check-up anual',        'paga',       0.45, 'Plumagem e bico normais.',                                       6,  2, 6, '2025-11-25', 30.00,  30.00, '2025-12-02', 'mbway'),
+  (7,  '2026-01-14', '10:30', 'Diarreia',              'paga',      12.40, 'Gastroenterite. Antibiótico 7 dias e dieta.',                    4,  1, 5, '2026-01-13', 30.00,  41.90, '2026-01-14', 'multibanco'),
+  (8,  '2026-02-05', '14:00', 'Otite',                 'paga',      22.10, 'Otite externa bilateral. Gotas 10 dias.',                        5,  3, 6, '2026-01-30', 45.00,  59.30, '2026-02-05', 'mbway'),
+  (9,  '2026-03-18', '11:30', 'Vómitos',               'paga',       4.10, 'Gastrite. Antibiótico 5 dias.',                                  3,  2, 7, '2026-03-16', 30.00,  39.00, '2026-03-18', 'numerario'),
+  (10, '2026-04-22', '09:30', 'Dor articular',         'paga',      35.60, 'Artrose avançada. Analgesia e anti-inflamatório.',              11,  4, 5, '2026-04-15', 55.00, 109.75, '2026-04-22', 'multibanco'),
+  (11, '2026-05-10', '10:00', 'Check-up',              'paga',      18.30, 'Pele melhorou. Peso estável.',                                   1,  2, 6, '2026-05-02', 30.00,  30.00, '2026-05-10', 'mbway'),
+  (12, '2026-06-08', '15:30', 'Queda de pelo',         'paga',       4.25, 'Dermatite alérgica. Oclacitinib 20 dias.',                       7,  3, 5, '2026-06-01', 45.00,  87.00, '2026-06-08', 'multibanco'),
+  (13, '2026-07-01', '09:00', 'Vacinação',             'paga',      12.80, 'Vacina antirrábica administrada.',                               4,  2, 7, '2026-06-20', 30.00,  45.00, '2026-07-01', 'numerario'),
+  (14, '2026-07-15', '16:00', 'Desparasitação',        'paga',       4.40, 'Desparasitação interna e externa.',                             12,  1, 6, '2026-07-10', 30.00,  51.40, '2026-07-15', 'mbway'),
+  (15, '2026-08-20', '11:00', 'Check-up',              'cancelada', NULL,  NULL,                                                             10,  1, 5, '2026-08-01', 30.00,   NULL, NULL,         NULL),
+  (16, '2026-09-09', '10:30', 'Check-up',              'paga',       5.10, 'Sem alterações.',                                               10,  2, 6, '2026-09-01', 30.00,  30.00, '2026-09-09', 'numerario'),
+  (17, '2026-10-05', '14:30', 'Dermatite',             'realizada', 18.70, 'Recidiva de dermatite atópica. Oclacitinib e antiparasitário.',  1,  3, 7, '2026-10-01', 45.00,   NULL, NULL,         NULL),
+  (18, '2026-11-12', '09:30', 'Tosse',                 'realizada',  4.35, 'Traqueobronquite. Antibiótico 7 dias.',                          2,  1, 5, '2026-11-10', 30.00,   NULL, NULL,         NULL),
+  (19, '2026-11-28', '10:00', 'Coxeia',                'realizada', 13.10, 'Entorse do carpo. Anti-inflamatório.',                           4,  4, 6, '2026-11-20', 55.00,   NULL, NULL,         NULL),
+  (20, '2026-12-03', '15:00', 'Vacinação',             'cancelada', NULL,  NULL,                                                              5,  2, 7, '2026-11-25', 30.00,   NULL, NULL,         NULL),
+  (21, '2026-12-10', '11:30', 'Check-up',              'paga',       4.20, 'Sem alterações.',                                                3,  1, 5, '2026-12-01', 30.00,  30.00, '2026-12-10', 'multibanco'),
+  (22, '2026-12-16', '09:00', 'Check-up',              'realizada',  0.46, 'Sem alterações.',                                                6,  1, 6, '2026-12-10', 30.00,   NULL, NULL,         NULL),
+  (23, '2026-12-21', '09:00', 'Vacinação',             'agendada',  NULL,  NULL,                                                              7,  1, 5, '2026-12-15', 30.00,   NULL, NULL,         NULL),
+  (24, '2026-12-21', '09:30', 'Check-up',              'agendada',  NULL,  NULL,                                                             12,  1, 6, '2026-12-16', 30.00,   NULL, NULL,         NULL),
+  (25, '2026-12-21', '10:00', 'Prurido',               'agendada',  NULL,  NULL,                                                              5,  3, 7, '2026-12-17', 45.00,   NULL, NULL,         NULL),
+  (26, '2026-12-21', '11:00', 'Controlo de entorse',   'agendada',  NULL,  NULL,                                                              4,  4, 5, '2026-12-18', 55.00,   NULL, NULL,         NULL),
+  (27, '2026-12-21', '09:00', 'Vómitos',               'agendada',  NULL,  NULL,                                                              3,  2, 6, '2026-12-19', 30.00,   NULL, NULL,         NULL),
+  (28, '2026-12-22', '10:00', 'Check-up',              'agendada',  NULL,  NULL,                                                             10,  2, 5, '2026-12-19', 30.00,   NULL, NULL,         NULL),
+  (29, '2026-12-22', '14:00', 'Otite',                 'cancelada', NULL,  NULL,                                                              2,  3, 6, '2026-12-12', 45.00,   NULL, NULL,         NULL),
+  (30, '2026-12-23', '16:00', 'Desparasitação',        'agendada',  NULL,  NULL,                                                              1,  1, 7, '2026-12-19', 30.00,   NULL, NULL,         NULL);
 
 -- Receitas (só em consultas realizadas ou pagas; preço unitário praticado no dia).
 INSERT INTO Receita (id_consulta, id_medicamento, quantidade, dose, frequencia, duracao_dias, preco_unitario) VALUES
@@ -144,7 +146,7 @@ INSERT INTO Receita (id_consulta, id_medicamento, quantidade, dose, frequencia, 
   (18, 3, 14, '1/2 comprimido',  'de 12 em 12 h',   7,  0.90),
   (19, 4,  1, '0,1 ml/kg',       'de 24 em 24 h',  10, 18.75);
 
--- Registo de auditoria histórico (a partir da 5.8 passa a ser preenchido por gatilhos).
+-- Registo de auditoria histórico (daqui para a frente é preenchido pelos gatilhos).
 INSERT INTO Auditoria (tabela, id_registo, operacao, detalhe, utilizador, data_hora) VALUES
   ('Consulta',    15, 'cancelamento', 'Cliente pediu para desmarcar',          'rececao_eva@localhost',     '2026-08-18 17:42:10'),
   ('Consulta',    20, 'cancelamento', 'Animal com febre, adiada pelo cliente', 'rececao_gabriela@localhost','2026-12-02 09:15:03'),
