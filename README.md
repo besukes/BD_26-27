@@ -4,7 +4,7 @@
 - docs/02_requisitos: levantamento de requisitos
 - docs/03_modelo_conceptual: diagrama ER
 - docs/04_modelo_logico: modelo relacional e normalização
-- docs/05_implementacao_fisica: vistas, interrogações, índices, gatilhos e medição dos índices
+- docs/05_implementacao_fisica: vistas, interrogações, índices, gatilhos, procedimentos e medição dos índices
 - docs/plano: plano de execução (Excel)
-- sql/: criação (schema), povoamento, vistas, interrogações e índices (queries), gatilhos e testes
+- sql/: criação (schema), povoamento, vistas, interrogações e índices (queries), gatilhos, procedimentos e testes
 - relatorio/: relatório final

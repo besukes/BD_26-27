@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Recria a BD VetCare de raiz e corre todos os scripts pela ordem:
-# esquema (sql/schema/run_all.sql), povoamento, vistas, gatilhos, interrogações,
-# índices e testes dos gatilhos. Termina com erro se algum teste falhar.
+# esquema (sql/schema/run_all.sql), povoamento, vistas, gatilhos, procedimentos,
+# interrogações, índices e testes dos gatilhos. Termina com erro se algum teste falhar.
 #
 # Uso, na raiz do repositório:
 #   sql/testes/testar.sh -u <utilizador> -p
@@ -16,7 +16,7 @@ mysql "$@" -e "DROP SCHEMA IF EXISTS VetCare"
 echo "== sql/schema/run_all.sql"
 (cd "$raiz/sql/schema" && mysql "$@" < run_all.sql)
 for f in povoamento/povoamento queries/01_vistas gatilhos/gatilhos \
-         queries/02_interrogacoes queries/03_indices testes/testes_gatilhos; do
+         procedimentos/procedimentos queries/02_interrogacoes queries/03_indices testes/testes_gatilhos; do
   echo "== sql/$f.sql"
   mysql "$@" -t < "$raiz/sql/$f.sql"
 done

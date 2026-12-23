@@ -1,0 +1,360 @@
+-- =============================================================================
+-- VetCare — 5.8 Procedimentos e funções
+-- Cada procedimento faz uma operação dos requisitos de manipulação (RM). O
+-- horário livre, o rececionista, o preço da consulta e a auditoria são tratados
+-- pelos gatilhos de sql/gatilhos/gatilhos.sql, que disparam com estas escritas.
+-- Correr depois das vistas e dos gatilhos.
+-- Autor(es):
+-- =============================================================================
+
+USE VetCare;
+
+DROP FUNCTION  IF EXISTS fn_valor_consulta;
+DROP FUNCTION  IF EXISTS fn_divida_cliente;
+DROP FUNCTION  IF EXISTS fn_veterinario_livre;
+DROP PROCEDURE IF EXISTS sp_registar_cliente;
+DROP PROCEDURE IF EXISTS sp_agendar_consulta;
+DROP PROCEDURE IF EXISTS sp_reagendar_consulta;
+DROP PROCEDURE IF EXISTS sp_cancelar_consulta;
+DROP PROCEDURE IF EXISTS sp_registar_resultado;
+DROP PROCEDURE IF EXISTS sp_passar_receita;
+DROP PROCEDURE IF EXISTS sp_entrada_stock;
+DROP PROCEDURE IF EXISTS sp_registar_pagamento;
+DROP PROCEDURE IF EXISTS sp_faturacao_periodo;
+
+DELIMITER $$
+
+-- =============================================================================
+-- FUNÇÕES
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- F1. Valor a pagar por uma consulta                         (RM11, RC14)
+-- Preço da consulta + medicamentos receitados. NULL se a consulta não existir
+-- ou ainda não tiver sido realizada.
+--   SELECT fn_valor_consulta(17);
+-- -----------------------------------------------------------------------------
+CREATE FUNCTION fn_valor_consulta (p_id_consulta INT)
+RETURNS DECIMAL(10,2)
+READS SQL DATA
+BEGIN
+  DECLARE v_valor DECIMAL(10,2);
+
+  SELECT valor_total INTO v_valor
+    FROM vw_valor_consulta
+   WHERE id_consulta = p_id_consulta;
+
+  RETURN v_valor;
+END $$
+
+-- -----------------------------------------------------------------------------
+-- F2. Total que um cliente tem por pagar                     (RM12)
+--   SELECT nome, fn_divida_cliente(id_cliente) FROM Cliente;
+-- -----------------------------------------------------------------------------
+CREATE FUNCTION fn_divida_cliente (p_id_cliente INT)
+RETURNS DECIMAL(10,2)
+READS SQL DATA
+BEGIN
+  DECLARE v_total DECIMAL(10,2);
+
+  SELECT COALESCE(SUM(valor_em_divida), 0) INTO v_total
+    FROM vw_consultas_por_pagar
+   WHERE id_cliente = p_id_cliente;
+
+  RETURN v_total;
+END $$
+
+-- -----------------------------------------------------------------------------
+-- F3. O veterinário está livre nesse dia e hora?             (RM02, RC10)
+-- Devolve 1 (livre) ou 0 (ocupado). Serve para a receção escolher o veterinário
+-- antes de marcar; quem impede a marcação repetida é o gatilho.
+--   SELECT veterinario FROM vw_veterinarios
+--    WHERE fn_veterinario_livre(id_veterinario, '2027-01-05', '10:00');
+-- -----------------------------------------------------------------------------
+CREATE FUNCTION fn_veterinario_livre (p_id_veterinario INT, p_data DATE, p_hora TIME)
+RETURNS BOOLEAN
+READS SQL DATA
+BEGIN
+  RETURN NOT EXISTS (SELECT 1
+                       FROM Consulta
+                      WHERE id_veterinario = p_id_veterinario
+                        AND data = p_data AND hora = p_hora
+                        AND estado <> 'cancelada');
+END $$
+
+-- =============================================================================
+-- PROCEDIMENTOS
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- P1. Registar um cliente com o primeiro telefone            (RM01, RD01–RD03)
+-- Se o código postal ainda não existir, também é criado. São até três INSERT
+-- numa transação: se um falhar, não fica nada gravado.
+--   CALL sp_registar_cliente('223344556', 'Rui Barbosa', NULL, 'Rua Nova, 5',
+--                            '4700-001', 'Braga', '919998877', @id_cliente);
+-- -----------------------------------------------------------------------------
+CREATE PROCEDURE sp_registar_cliente (
+  IN  p_nif         CHAR(9),
+  IN  p_nome        VARCHAR(75),
+  IN  p_email       VARCHAR(100),
+  IN  p_rua         VARCHAR(100),
+  IN  p_cod_postal  CHAR(8),
+  IN  p_localidade  VARCHAR(45),
+  IN  p_telefone    VARCHAR(15),
+  OUT p_id_cliente  INT)
+BEGIN
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    SET p_id_cliente = NULL;
+    RESIGNAL;                          -- devolve o erro original a quem chamou
+  END;
+
+  START TRANSACTION;
+
+  IF NOT EXISTS (SELECT 1 FROM CodigoPostal WHERE cod_postal = p_cod_postal) THEN
+    INSERT INTO CodigoPostal (cod_postal, localidade)
+    VALUES (p_cod_postal, p_localidade);
+  END IF;
+
+  INSERT INTO Cliente (nif, nome, email, rua, cod_postal)
+  VALUES (p_nif, p_nome, p_email, p_rua, p_cod_postal);
+  SET p_id_cliente = LAST_INSERT_ID();
+
+  INSERT INTO TelefoneCliente (id_cliente, telefone)
+  VALUES (p_id_cliente, p_telefone);
+
+  COMMIT;
+END $$
+
+-- -----------------------------------------------------------------------------
+-- P2. Agendar uma consulta                                   (RM02)
+-- Os gatilhos validam o horário e o rececionista e preenchem o preço.
+--   CALL sp_agendar_consulta(1, 3, 5, '2027-01-05', '10:00', 'Check-up', @id_consulta);
+-- -----------------------------------------------------------------------------
+CREATE PROCEDURE sp_agendar_consulta (
+  IN  p_id_animal        INT,
+  IN  p_id_veterinario   INT,
+  IN  p_id_rececionista  INT,
+  IN  p_data             DATE,
+  IN  p_hora             TIME,
+  IN  p_motivo           VARCHAR(100),
+  OUT p_id_consulta      INT)
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM Animal
+                  WHERE id_animal = p_id_animal AND estado = 'ativo') THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'O animal não existe ou está inativo.';
+  END IF;
+
+  INSERT INTO Consulta (data, hora, motivo, id_animal, id_veterinario,
+                        id_rececionista, data_marcacao)
+  VALUES (p_data, p_hora, p_motivo, p_id_animal, p_id_veterinario,
+          p_id_rececionista, CURDATE());
+  SET p_id_consulta = LAST_INSERT_ID();
+END $$
+
+-- -----------------------------------------------------------------------------
+-- P3. Reagendar uma consulta                                 (RM02)
+-- ROW_COUNT() diz quantas linhas o UPDATE alterou: 0 quer dizer que a consulta
+-- não estava no estado certo. P4, P5 e P8 usam a mesma verificação.
+--   CALL sp_reagendar_consulta(23, '2027-01-06', '11:30');
+-- -----------------------------------------------------------------------------
+CREATE PROCEDURE sp_reagendar_consulta (
+  IN p_id_consulta INT, IN p_data DATE, IN p_hora TIME)
+BEGIN
+  UPDATE Consulta
+     SET data = p_data, hora = p_hora
+   WHERE id_consulta = p_id_consulta AND estado = 'agendada';
+
+  IF ROW_COUNT() = 0 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'A consulta não está agendada ou já está marcada para essa data e hora.';
+  END IF;
+END $$
+
+-- -----------------------------------------------------------------------------
+-- P4. Cancelar uma consulta                                  (RM02, RC16, RC17)
+-- A consulta não é apagada, muda de estado. O motivo segue na variável de sessão
+-- que o gatilho de auditoria lê.
+--   CALL sp_cancelar_consulta(23, 'Cliente pediu para desmarcar');
+-- -----------------------------------------------------------------------------
+CREATE PROCEDURE sp_cancelar_consulta (
+  IN p_id_consulta INT, IN p_motivo VARCHAR(255))
+BEGIN
+  SET @motivo_cancelamento = p_motivo;
+
+  UPDATE Consulta
+     SET estado = 'cancelada'
+   WHERE id_consulta = p_id_consulta AND estado = 'agendada';
+
+  IF ROW_COUNT() = 0 THEN
+    SET @motivo_cancelamento = NULL;
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Só se pode cancelar uma consulta agendada.';
+  END IF;
+END $$
+
+-- -----------------------------------------------------------------------------
+-- P5. Registar o resultado de uma consulta                   (RM05)
+--   CALL sp_registar_resultado(24, 4.45, 'Sem alterações.');
+-- -----------------------------------------------------------------------------
+CREATE PROCEDURE sp_registar_resultado (
+  IN p_id_consulta INT, IN p_peso DECIMAL(6,2), IN p_relatorio TEXT)
+BEGIN
+  UPDATE Consulta
+     SET peso = p_peso, relatorio = p_relatorio, estado = 'realizada'
+   WHERE id_consulta = p_id_consulta AND estado = 'agendada';
+
+  IF ROW_COUNT() = 0 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Só se pode registar o resultado de uma consulta agendada.';
+  END IF;
+END $$
+
+-- -----------------------------------------------------------------------------
+-- P6. Passar a receita de uma consulta                       (RM06, RC11–RC13)
+-- A receita e a baixa do stock são uma só transação: se faltar stock de um
+-- medicamento, a receita inteira é recusada e nada fica gravado.
+-- Os medicamentos chegam numa lista JSON, porque uma receita pode ter vários e
+-- um procedimento não aceita uma tabela como parâmetro. JSON_TABLE transforma a
+-- lista em linhas, que se usam como as de uma tabela.
+--   CALL sp_passar_receita(22, '[
+--     {"id": 3, "quantidade": 14, "dose": "1 comprimido", "frequencia": "de 12 em 12 h", "dias": 7},
+--     {"id": 7, "quantidade": 1,  "dose": "5 gotas",      "frequencia": "de 24 em 24 h", "dias": 10}]');
+-- -----------------------------------------------------------------------------
+CREATE PROCEDURE sp_passar_receita (
+  IN p_id_consulta INT, IN p_medicamentos JSON)
+BEGIN
+  DECLARE v_estado      VARCHAR(10);
+  DECLARE v_receitados  INT;
+  DECLARE v_encontrados INT;
+  DECLARE v_em_falta    VARCHAR(60);
+  DECLARE v_mensagem    VARCHAR(128);
+
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+
+  START TRANSACTION;
+
+  -- RC11: consulta já realizada e ainda sem receita. FOR UPDATE bloqueia a
+  -- consulta, para não ser paga enquanto a receita está a ser passada.
+  SELECT estado INTO v_estado
+    FROM Consulta
+   WHERE id_consulta = p_id_consulta
+     FOR UPDATE;
+  IF v_estado IS NULL OR v_estado <> 'realizada' THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Só se pode passar receita numa consulta realizada e por pagar.';
+  END IF;
+  SELECT COUNT(*) INTO v_receitados
+    FROM Receita
+   WHERE id_consulta = p_id_consulta;
+  IF v_receitados > 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'A consulta já tem uma receita.';
+  END IF;
+
+  -- Os medicamentos existem (RD13) e há stock de todos (RC12)? FOR UPDATE OF m
+  -- bloqueia-os, para outra receita não gastar o mesmo stock ao mesmo tempo.
+  SELECT COUNT(*), MIN(IF(m.stock < j.quantidade, m.nome_comercial, NULL))
+    INTO v_encontrados, v_em_falta
+    FROM JSON_TABLE(p_medicamentos, '$[*]' COLUMNS (
+           id          INT  PATH '$.id',
+           quantidade  INT  PATH '$.quantidade')) AS j
+    JOIN Medicamento m ON m.id_medicamento = j.id
+     FOR UPDATE OF m;
+  IF v_encontrados = 0 OR v_encontrados <> JSON_LENGTH(p_medicamentos) THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'A receita está vazia ou tem um medicamento que não existe.';
+  END IF;
+  IF v_em_falta IS NOT NULL THEN
+    SET v_mensagem = CONCAT('Receita recusada: não há stock suficiente de ', v_em_falta, '.');
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_mensagem;
+  END IF;
+
+  -- RD14: o preço unitário é o do medicamento neste dia.
+  INSERT INTO Receita (id_consulta, id_medicamento, quantidade, dose, frequencia,
+                       duracao_dias, preco_unitario)
+  SELECT p_id_consulta, m.id_medicamento, j.quantidade, j.dose, j.frequencia,
+         j.dias, m.preco_atual
+    FROM JSON_TABLE(p_medicamentos, '$[*]' COLUMNS (
+           id          INT          PATH '$.id',
+           quantidade  INT          PATH '$.quantidade',
+           dose        VARCHAR(30)  PATH '$.dose',
+           frequencia  VARCHAR(30)  PATH '$.frequencia',
+           dias        INT          PATH '$.dias')) AS j
+    JOIN Medicamento m ON m.id_medicamento = j.id;
+
+  UPDATE Medicamento m
+    JOIN Receita r ON r.id_medicamento = m.id_medicamento
+     SET m.stock = m.stock - r.quantidade
+   WHERE r.id_consulta = p_id_consulta;
+
+  COMMIT;
+END $$
+
+-- -----------------------------------------------------------------------------
+-- P7. Entrada de unidades de um medicamento                  (RM09)
+--   CALL sp_entrada_stock(4, 50);
+-- -----------------------------------------------------------------------------
+CREATE PROCEDURE sp_entrada_stock (
+  IN p_id_medicamento INT, IN p_quantidade INT)
+BEGIN
+  IF p_quantidade IS NULL OR p_quantidade <= 0 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'A quantidade tem de ser maior do que zero.';
+  END IF;
+
+  UPDATE Medicamento
+     SET stock = stock + p_quantidade
+   WHERE id_medicamento = p_id_medicamento;
+
+  IF ROW_COUNT() = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O medicamento não existe.';
+  END IF;
+END $$
+
+-- -----------------------------------------------------------------------------
+-- P8. Registar o pagamento de uma consulta                   (RM10, RC14, RC15)
+-- O valor é calculado por F1; quem regista só indica o método.
+--   CALL sp_registar_pagamento(17, 'mbway');
+-- -----------------------------------------------------------------------------
+CREATE PROCEDURE sp_registar_pagamento (
+  IN p_id_consulta INT, IN p_metodo ENUM('numerario','multibanco','mbway'))
+BEGIN
+  UPDATE Consulta
+     SET valor_pago       = fn_valor_consulta(p_id_consulta),
+         estado           = 'paga',
+         data_pagamento   = CURDATE(),
+         metodo_pagamento = p_metodo
+   WHERE id_consulta = p_id_consulta AND estado = 'realizada';
+
+  IF ROW_COUNT() = 0 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Só se pode pagar uma consulta realizada e ainda por pagar.';
+  END IF;
+END $$
+
+-- -----------------------------------------------------------------------------
+-- P9. Consultas e faturação de um período                    (RM14)
+-- Por especialidade e veterinário. As vistas não têm parâmetros, por isso o
+-- período é escolhido aqui.
+--   CALL sp_faturacao_periodo('2026-01-01', '2026-12-31');
+-- -----------------------------------------------------------------------------
+CREATE PROCEDURE sp_faturacao_periodo (IN p_inicio DATE, IN p_fim DATE)
+BEGIN
+  SELECT especialidade,
+         veterinario,
+         COUNT(*)            AS consultas,
+         SUM(valor_total)    AS faturado,
+         SUM(valor_recebido) AS recebido
+    FROM vw_faturacao
+   WHERE data BETWEEN p_inicio AND p_fim
+   GROUP BY id_especialidade, especialidade, id_veterinario, veterinario
+   ORDER BY especialidade, veterinario;
+END $$
+
+DELIMITER ;
