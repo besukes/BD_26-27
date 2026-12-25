@@ -559,7 +559,7 @@ modelos com álgebra relacional e traduzir as interrogações para SQL.
     RM10 - O rececionista regista o pagamento de uma consulta realizada.
            Data: 20/10/2026 | Fonte: E2
 
-    RM11 - Calcular o valor a pagar por uma consulta: preço da especialidade do veterinário mais o
+    RM11 - Calcular o valor a pagar por uma consulta: preço guardado na consulta mais o
            custo dos medicamentos receitados (quantidade x preço unitário).
            Data: 20/10/2026 | Fonte: E2, RV
 
@@ -683,10 +683,6 @@ modelos com álgebra relacional e traduzir as interrogações para SQL.
            acessíveis aos perfis autorizados, como exige o RGPD.
            Data: 23/10/2026 | Fonte: PQ
 
-    RC20 - O preço da consulta tem de ser alterado , pós consulta , para passar também a contar o 
-           preço da receita passada pelo médico , caso este tenha passado alguma.
-           Nesse caso é necessário acumular o preço de todos os medicamentos receitados.
-           Data: 19/10/2026 | Fonte: E1
 
     Volume de dados esperado
     O questionário (QU) e a análise documental (AD) permitiram estimar o volume de dados, que será
@@ -841,7 +837,7 @@ internamentos ficam fora do âmbito.
 responsável de armazém e equipa; 6 de novembro: Samuel Shalev e equipa.
     Resumo:
     -Os requisitos (versão 1.0) foram lidos e verificados um a um.
-    -Foram detetadas sete anomalias (A1 a A7, descritas na secção 8.3), todas corrigidas.
+    -Foram detetadas seis anomalias (A1 a A6, descritas na secção 8.3), todas corrigidas.
     -A versão 1.1, com 16 requisitos de descrição, 20 de manipulação e 19 de controlo, foi aprovada
 por todos os intervenientes.
     Próximo passo: início da modelação conceptual a 9 de novembro de 2026.
