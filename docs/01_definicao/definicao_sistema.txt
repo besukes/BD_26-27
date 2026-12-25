@@ -476,7 +476,7 @@ Excel, uma por folha, prontas a passar para as tabelas do relatório.
            Data: 21/10/2026 | Fonte: E3, E1, RV
 
     RD08 - Cada especialidade (por exemplo, clínica geral, dermatologia ou ortopedia) tem um código,
-           uma designação e um preço. O preço de uma consulta depende apenas da especialidade do
+           uma designação e um preço. Parte do preço de uma consulta depende da especialidade do
            veterinário que a faz.
            Data: 20/10/2026 | Fonte: E1, E2, RV
 
@@ -484,6 +484,7 @@ Excel, uma por folha, prontas a passar para as tabelas do relatório.
            vacinação, check-up ou doença), estado (agendada, realizada, paga ou cancelada), peso do
            animal e relatório (diagnóstico e observações). O peso e o relatório só são preenchidos
            quando a consulta é realizada.
+           A consulta possui o seu preço que é calculado ,na marcação através do preço da especialidade em causa.
            Data: 21/10/2026 | Fonte: E3, OB, RV
 
     RD10 - Cada consulta diz respeito a um só animal e é feita por um só veterinário. Um animal ou
@@ -682,6 +683,11 @@ modelos com álgebra relacional e traduzir as interrogações para SQL.
            acessíveis aos perfis autorizados, como exige o RGPD.
            Data: 23/10/2026 | Fonte: PQ
 
+    RC20 - O preço da consulta tem de ser alterado , pós consulta , para passar também a contar o 
+           preço da receita passada pelo médico , caso este tenha passado alguma.
+           Nesse caso é necessário acumular o preço de todos os medicamentos receitados.
+           Data: 19/10/2026 | Fonte: E1
+
     Volume de dados esperado
     O questionário (QU) e a análise documental (AD) permitiram estimar o volume de dados, que será
 usado no cálculo do espaço da base de dados e na escolha dos índices:
@@ -745,18 +751,7 @@ transação com a própria receita, e nunca pode ficar negativo. Na implementaç
 um gatilho e com restrições de integridade.
     Requisitos afetados: RC09, RC12, RC13.
 
-    A4. Preço escrito à mão em cada consulta.
-    Problema: o preço era escrito em cada consulta, mas a direção explicou que cada veterinário tem
-uma só especialidade e que o preço de uma consulta depende apenas dessa especialidade, tal como no
-exemplo da clínica estudado nas aulas. Guardar o preço em cada consulta repetiria o mesmo valor
-milhares de vezes, o tipo de redundância que a normalização procura eliminar.
-    Ação: o preço passou para a especialidade, e o valor a pagar passou a ser calculado
-automaticamente a partir do preço da especialidade e dos medicamentos receitados. Na consulta fica
-apenas o valor efetivamente pago (RD16), para que uma mudança de preço não altere as consultas
-antigas.
-    Requisitos afetados: RD07, RD08, RD16, RM11, RC14.
-
-    A5. Peso guardado na ficha do animal.
+    A4. Peso guardado na ficha do animal.
     Problema: o peso estava na ficha do animal, mas muda ao longo da vida, e os veterinários
 precisam da sua evolução para calcular as doses.
     Ação: o peso passou a ser registado em cada consulta. Como fica associado à data da consulta, é
@@ -764,13 +759,13 @@ possível saber o peso do animal em cada momento (a dimensão temporal da inform
 aulas).
     Requisitos afetados: RD04, RD09, RM07.
 
-    A6. Pesquisa de fichas só pelo número do animal.
+    A5. Pesquisa de fichas só pelo número do animal.
     Problema: os rececionistas lembraram que muitos clientes não sabem o número do seu animal.
     Ação: a pesquisa passou a poder ser feita também pelo nome, pelo microchip e pelo NIF do
 cliente.
     Requisitos afetados: RM03.
 
-    A7. Eliminação de registos (conflito entre intervenientes).
+    A6. Eliminação de registos (conflito entre intervenientes).
     Problema: os rececionistas queriam poder apagar consultas canceladas e corrigir pagamentos; a
 direção queria que nada fosse apagado, para manter o histórico.
     Ação: o conflito foi resolvido a favor da direção. As consultas canceladas mudam de estado, os
