@@ -383,9 +383,10 @@ que uma fonte. Cada fonte tem um código, usado na coluna "Fonte" das tabelas de
 
     -Entrevistas (E1 a E4): semiestruturadas, com um guião por perfil (Anexo A), de cerca de 45
 minutos cada, sempre com dois elementos da equipa (um conduz e o outro toma notas). A direção
-explicou os objetivos e os relatórios de que precisa; os rececionistas, a marcação de consultas, os
-pagamentos e a procura de fichas; os veterinários, como decorre uma consulta e como passam receitas;
-o responsável de armazém, a gestão dos medicamentos.
+explicou os objetivos e os relatórios de que precisa:
+        Os rececionistas, a marcação de consultas, os pagamentos e a procura de fichas; 
+        Os veterinários, como decorre uma consulta e como passam receitas;
+        O responsável de armazém, a gestão dos medicamentos.
     -Análise documental (AD): as fichas dos animais, o cacifo das consultas, os livros de
 pagamentos, as receitas em papel e as folhas de inventário mostraram que dados já existem e em que
 formato. Por exemplo, muitas fichas antigas não tinham a data de nascimento nem a raça do animal, o
@@ -456,8 +457,8 @@ Excel, uma por folha, prontas a passar para as tabelas do relatório.
     RD03 - Cada código postal corresponde a uma única localidade.
            Data: 23/10/2026 | Fonte: AD
 
-    RD04 - Cada animal é identificado por um número único e tem nome, espécie, raça, sexo, data de
-           nascimento, número de microchip e estado (ativo ou inativo). A raça, a data de nascimento
+    RD04 - Cada animal é identificado por um número único e tem nome, espécie, sexo, data de
+           nascimento, número de microchip e estado (ativo ou inativo). A data de nascimento
            e o microchip são opcionais, porque podem não ser conhecidos (por exemplo, num animal
            adotado). O peso não fica na ficha do animal, mas em cada consulta (RD09).
            Data: 20/10/2026 | Fonte: E2, AD, RV
@@ -493,7 +494,7 @@ Excel, uma por folha, prontas a passar para as tabelas do relatório.
            Data: 20/10/2026 | Fonte: E2
 
     RD12 - Numa consulta pode ser passada, no máximo, uma receita, e há consultas sem receita (por
-           exemplo, um check-up). A receita tem a data da consulta e é formada pelos medicamentos
+           exemplo, um check-up). A receita tem o seu identificador e é formada pelos medicamentos
            receitados nessa consulta.
            Data: 04/11/2026 | Fonte: E3, RV
 
@@ -511,7 +512,7 @@ Excel, uma por folha, prontas a passar para as tabelas do relatório.
            quantidade em stock e stock mínimo.
            Data: 22/10/2026 | Fonte: E4, AD, RV
 
-    RD16 - Quando uma consulta é paga, regista-se o valor pago, a data do pagamento e o método de
+    RD16 - Quando uma consulta é paga, regista-se a data do pagamento e o método de
            pagamento (numerário, multibanco ou MB WAY), e o estado da consulta passa a "paga".
            Data: 20/10/2026 | Fonte: E2, AD, RV
 
