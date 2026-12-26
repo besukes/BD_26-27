@@ -383,14 +383,11 @@ que uma fonte. Cada fonte tem um código, usado na coluna "Fonte" das tabelas de
 
     -Entrevistas (E1 a E4): semiestruturadas, com um guião por perfil (Anexo A), de cerca de 45
 minutos cada, sempre com dois elementos da equipa (um conduz e o outro toma notas). A direção
-explicou os objetivos e os relatórios de que precisa:
-        Os rececionistas, a marcação de consultas, os pagamentos e a procura de fichas; 
-        Os veterinários, como decorre uma consulta e como passam receitas;
-        O responsável de armazém, a gestão dos medicamentos.
+explicou os objetivos e os relatórios de que precisa:Os rececionistas, a marcação de consultas, os pagamentos e a procura de fichas; 
+Os veterinários, como decorre uma consulta e como passam receitas;O responsável de armazém, a gestão dos medicamentos.
     -Análise documental (AD): as fichas dos animais, o cacifo das consultas, os livros de
 pagamentos, as receitas em papel e as folhas de inventário mostraram que dados já existem e em que
-formato. Por exemplo, muitas fichas antigas não tinham a data de nascimento nem a raça do animal, o
-que levou a tratar esses dados como opcionais.
+formato. Por exemplo, muitas fichas antigas não tinham a data de nascimento o que levou a tratar esse dado como opcional.
     -Observação direta (OB): dois dias na receção e nos consultórios, para ver o trabalho real, que
 nem sempre coincide com o que se diz nas entrevistas. Confirmou-se, por exemplo, que a procura de
 uma ficha demora vários minutos e que, com a receção cheia, há pagamentos que ficam por apontar.
@@ -476,7 +473,7 @@ Excel, uma por folha, prontas a passar para as tabelas do relatório.
            Data: 21/10/2026 | Fonte: E3, E1, RV
 
     RD08 - Cada especialidade (por exemplo, clínica geral, dermatologia ou ortopedia) tem um código,
-           uma designação e um preço. Parte do preço de uma consulta depende da especialidade do
+           uma designação e um preço. O preço base de uma consulta depende da especialidade do
            veterinário que a faz.
            Data: 20/10/2026 | Fonte: E1, E2, RV
 
@@ -484,7 +481,7 @@ Excel, uma por folha, prontas a passar para as tabelas do relatório.
            vacinação, check-up ou doença), estado (agendada, realizada, paga ou cancelada), peso do
            animal e relatório (diagnóstico e observações). O peso e o relatório só são preenchidos
            quando a consulta é realizada.
-           A consulta possui o seu preço que é calculado ,na marcação através do preço da especialidade em causa.
+           A consulta possui o seu preço que é copiado , na marcação , através do preço da especialidade em causa.
            Data: 21/10/2026 | Fonte: E3, OB, RV
 
     RD10 - Cada consulta diz respeito a um só animal e é feita por um só veterinário. Um animal ou
@@ -720,8 +717,9 @@ stock).
     A1. Receita tratada como um documento à parte.
     Problema: na primeira versão, a receita era um documento independente, com número e data
 próprios, e não estava definido quantas receitas podia ter uma consulta. Os veterinários explicaram
-que a receita é sempre passada durante a consulta, com a data da consulta, que há consultas sem
-receita (por exemplo, um check-up) e que nunca passam duas receitas na mesma consulta.
+que cada receita possui um identificador único e é sempre passada durante a consulta. Também foi dito 
+que há consultas sem receita (por exemplo, um check-up) e que nunca passam mais do que uma receita 
+na mesma consulta.
     Ação: a receita passou a ser o conjunto dos medicamentos receitados numa consulta. Uma consulta
 tem no máximo uma receita, uma receita tem pelo menos um medicamento e um medicamento pode ser
 receitado em zero ou mais consultas. Como uma consulta pode ter vários medicamentos e um medicamento
@@ -734,7 +732,7 @@ nova tabela no modelo lógico.
 para receita.
     Ação: passaram a ser dados de cada medicamento receitado numa consulta, juntamente com o preço
 praticado nesse dia. Tal como no exemplo da fatura visto nas aulas, em que (nº da fatura, código do
-produto) determina a quantidade e o preço de venda, aqui é o par (consulta, medicamento) que
+produto) determina a quantidade e o preço de venda, aqui é o par (receita , medicamento) que
 determina a quantidade, a posologia e o preço. Assim, se o preço de um medicamento mudar, as
 receitas antigas não mudam.
     Requisitos afetados: RD14, RD15.
