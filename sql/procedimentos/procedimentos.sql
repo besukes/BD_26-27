@@ -116,6 +116,50 @@ BEGIN
     );
 END $$
 
+
+
+-----------------------------------------------------------------------
+-- F4. Devolve true se a data e hora do agendamento são válidas e false caso contrário
+-- Só é possivel agendar uma consulta se a data for maior ou igual a data atual 
+-- e a hora estiver entre as 8h e as 22h30min , pois o horário de funcionamento da clinica é das 8h às 23h 
+-- e a consulta mais longa é de 40 minutos (ortopedia) , logo a consulta mais tardia que pode ser agendada é às 22h30min. 
+-- havendo assim uma folga de 10 minutos possível mas nada preocupante
+------------------------------------------------------------------------
+CREATE FUNCTION fn_data_agendamento_valida(p_data DATE, p_hora TIME)
+RETURNS BOOLEAN
+NO SQL
+BEGIN
+  RETURN (p_data >= CURDATE() AND p_hora >= '08:00:00' AND p_hora <= '22:30:00');
+END $$
+
+
+------------------------------------------------------------------
+-- F5. Devolve true se o agendamento é válido e false caso contrário
+--    Verifica se o agendamento é válido tendo em conta a data e hora da consulta 
+--    e se o veterinário está livre nesse dia e hora
+--------------------------------------------------------------------
+CREATE FUNCTION fn_agendamento_valido(p_id_veterinario INT, p_data DATE, p_hora TIME)
+RETURNS BOOLEAN
+NO SQL
+BEGIN
+  -- Verificamos primeiro se a data e hora em que queremos agendar é válida
+  IF NOT fn_data_agendamento_valida(p_data, p_hora) THEN
+    SQL SIGNAL '45000' 
+    SET MESSAGE_TEXT = 'A clínica só funciona entre as 8h e as 23h.Só da para agendar consultas entre as 8h e 22h30min.';
+    RETURN FALSE;
+  -- Verificamos se o veterinário está livre nesse dia e hora
+  ELSE IF NOT fn_veterinario_livre(p_id_veterinario, p_data, p_hora) THEN
+    SQL SIGNAL '45000' 
+    SET MESSAGE_TEXT = 'O veterinário não está livre nesse dia e hora.';
+    RETURN FALSE;
+  ELSE
+    RETURN TRUE;
+  END IF;
+END $$
+
+
+
+
 -- =============================================================================
 -- PROCEDIMENTOS
 -- =============================================================================
@@ -159,6 +203,10 @@ BEGIN
   COMMIT;
 END $$
 
+
+
+
+
 -- -----------------------------------------------------------------------------
 -- P2. Agendar uma consulta                                   (RM02)
 -- Os gatilhos validam o horário e o rececionista e preenchem o preço.
@@ -173,16 +221,21 @@ CREATE PROCEDURE sp_agendar_consulta (
   IN  p_motivo           VARCHAR(100),
   OUT p_id_consulta      INT)
 BEGIN
+  -- Estes IFS servem para verificar se a consulta a ser agendada é válida
+  -- Verificamos se o animal existe , se a data e hora são válidas 
+  -- e se o veterinário está livre nesse dia e hora
   IF NOT EXISTS (SELECT 1 FROM Animal
                   WHERE id_animal = p_id_animal AND estado = 'ativo') THEN
-    SIGNAL SQLSTATE '45000'
+      SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'O animal não existe ou está inativo.';
+  ELSE IF NOT fn_agendamento_valido(p_id_veterinario, p_data, p_hora) THEN
+      SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'O agendamento não é válido.';
   END IF;
 
   --Vamos buscar o preço da especialidade , que é o preco base da consulta
   DECLARE consulta_preco DECIMAL(8,2);
-  SELECT e.preco 
-  into consulta_preco
+  SELECT e.preco INTO consulta_preco
   FROM especialidade e
   JOIN veterinario v ON e.id_especialidade = v.id_especialidade
   WHERE v.id_veterinario = p_id_veterinario;
@@ -195,6 +248,8 @@ BEGIN
   SET p_id_consulta = LAST_INSERT_ID();
 END $$
 
+
+
 -- -----------------------------------------------------------------------------
 -- P3. Reagendar uma consulta                                 (RM02)
 -- ROW_COUNT() diz quantas linhas o UPDATE alterou: 0 quer dizer que a consulta
@@ -205,6 +260,18 @@ END $$
 CREATE PROCEDURE sp_reagendar_consulta (
   IN p_id_consulta INT, IN p_data DATE, IN p_hora TIME)
 BEGIN
+  --Vamos buscar o id do veterinário da consulta que queremos reagendar
+  DECLARE v_id_vet INT;
+  SELECT id_vet INTO v_id_vet 
+  FROM Consulta 
+  WHERE id_consulta = p_id_consulta;
+  --Verificar se o reagendamento é válido 
+  IF NOT fn_agendamento_valido(v_id_vet, p_data, p_hora) THEN
+      SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'O reagendamento não é válido.';
+  END IF;
+
+
   UPDATE Consulta
      SET dia_consulta = p_data, hora_inicio = p_hora , data_marcacao = CURDATE()
    WHERE id_consulta = p_id_consulta AND estado = 'agendada';
@@ -260,8 +327,7 @@ END $$
 -- Este procedimento serve como auxiliar ao P6 para atualizar o preço de uma consulta , 
 -- depois de ter sido passado uma receita.
 -- -----------------------------------------------------------------------------
-CREATE PROCEDURE sp_atualizar_preco_consulta (
-  IN p_id_consulta INT, IN p_id_receita INT)
+CREATE PROCEDURE sp_atualizar_preco_consulta (IN p_id_consulta INT, IN p_id_receita INT)
 BEGIN
   DECLARE v_preco_total DECIMAL(10,2);
 
@@ -294,8 +360,7 @@ END $$
 --     {"id": 3, "quantidade": 14, "dose": "1 comprimido", "frequencia": "de 12 em 12 h", "dias": 7},
 --     {"id": 7, "quantidade": 1,  "dose": "5 gotas",      "frequencia": "de 24 em 24 h", "dias": 10}]');
 -- -----------------------------------------------------------------------------
-CREATE PROCEDURE sp_passar_receita (
-  IN p_id_consulta INT, IN p_medicamentos JSON)
+CREATE PROCEDURE sp_passar_receita (IN p_id_consulta INT, IN p_medicamentos JSON)
 BEGIN
   DECLARE v_estado      VARCHAR(10);
   DECLARE v_receitados  INT;
@@ -381,8 +446,7 @@ END $$
 -- P7. Entrada de unidades de um medicamento                  (RM09)
 --   CALL sp_entrada_stock(4, 50);
 -- -----------------------------------------------------------------------------
-CREATE PROCEDURE sp_entrada_stock (
-  IN p_id_medicamento INT, IN p_quantidade INT)
+CREATE PROCEDURE sp_entrada_stock (IN p_id_medicamento INT, IN p_quantidade INT)
 BEGIN
   IF p_quantidade IS NULL OR p_quantidade <= 0 THEN
     SIGNAL SQLSTATE '45000'
