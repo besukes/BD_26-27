@@ -75,11 +75,45 @@ CREATE FUNCTION fn_veterinario_livre (p_id_veterinario INT, p_data DATE, p_hora 
 RETURNS BOOLEAN
 READS SQL DATA
 BEGIN
-  RETURN NOT EXISTS (SELECT 1
-                       FROM Consulta
-                      WHERE id_veterinario = p_id_veterinario
-                        AND data = p_data AND hora = p_hora
-                        AND estado <> 'cancelada');
+  DECLARE v_vet_especialidade ENUM('clinico geral','dermatologia','ortopedia');
+  DECLARE v_tempo_consulta TIME;
+  SELECT e.designacao INTO v_vet_especialidade
+    FROM Veterinarios AS v
+    JOIN especialidade AS e ON 
+    v.id_especialidade = e.id_especialidade
+   WHERE v.id_veterinario = p_id_veterinario;
+
+  IF(v_vet_especialidade = 'clinico geral') THEN
+    SET v_tempo_consulta = '00:20:00';
+  ELSEIF(v_vet_especialidade = 'dermatologia') THEN
+    SET v_tempo_consulta = '00:30:00';
+  ELSEIF(v_vet_especialidade = 'ortopedia') THEN
+    SET v_tempo_consulta = '00:40:00';
+  END IF;
+
+  -- O veterinario está livre se não existir nenhuma consulta não cancelada desse mesmo veterinario
+  -- tal que a duração da consulta coincida com a hora de inicio da nova consulta. 
+  -- Ou seja, se a hora de inicio da nova consulta for maior que a hora de inicio da consulta existente 
+  -- + o tempo da consulta, então o veterinario está livre.
+  -- Importante denotar que a clinica só está aberta entre as 8h e as 23h
+  RETURN NOT EXISTS 
+    (SELECT 1 FROM Consulta
+      WHERE id_veterinario = p_id_veterinario AND estado <> 'cancelada'
+        AND (dia_consulta = p_data 
+          AND (
+              -- Verifica se a duração da consulta existente coincide com a hora de inicio da nova consulta
+              (p_hora >= hora_inicio 
+                AND p_hora < ADDTIME(hora_inicio, v_tempo_consulta)
+              ) 
+              -- Verifica se a hora de inicio de uma existente consulta coincide com a duração que esta consulta teria
+              -- Damos um desconto de 10 minutos , assim podem haver tempos de espera mas haverá mais consultas
+              OR 
+              (p_hora < hora_inicio 
+                AND ADDTIME(p_hora, SUBTIME(v_tempo_consulta,'00:10:00')) > hora_inicio
+              )
+          )
+        )
+    );
 END $$
 
 -- =============================================================================
@@ -91,7 +125,7 @@ END $$
 -- Se o código postal ainda não existir, também é criado. São até três INSERT
 -- numa transação: se um falhar, não fica nada gravado.
 --   CALL sp_registar_cliente('223344556', 'Rui Barbosa', NULL, 'Rua Nova, 5',
---                            '4700-001', 'Braga', '919998877', @id_cliente);
+--                            '4700-001', 'Braga', '919998877');
 -- -----------------------------------------------------------------------------
 CREATE PROCEDURE sp_registar_cliente (
   IN  p_nif         CHAR(9),
@@ -101,12 +135,11 @@ CREATE PROCEDURE sp_registar_cliente (
   IN  p_cod_postal  CHAR(8),
   IN  p_localidade  VARCHAR(45),
   IN  p_telefone    VARCHAR(15),
-  OUT p_id_cliente  INT)
+)
 BEGIN
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
   BEGIN
     ROLLBACK;
-    SET p_id_cliente = NULL;
     RESIGNAL;                          -- devolve o erro original a quem chamou
   END;
 
@@ -119,10 +152,9 @@ BEGIN
 
   INSERT INTO Cliente (nif, nome, email, rua, cod_postal)
   VALUES (p_nif, p_nome, p_email, p_rua, p_cod_postal);
-  SET p_id_cliente = LAST_INSERT_ID();
 
-  INSERT INTO TelefoneCliente (id_cliente, telefone)
-  VALUES (p_id_cliente, p_telefone);
+  INSERT INTO TelefoneCliente (nif_cliente, telefone)
+  VALUES (p_nif, p_telefone);
 
   COMMIT;
 END $$
@@ -147,10 +179,19 @@ BEGIN
       SET MESSAGE_TEXT = 'O animal não existe ou está inativo.';
   END IF;
 
-  INSERT INTO Consulta (data, hora, motivo, id_animal, id_veterinario,
-                        id_rececionista, data_marcacao)
+  --Vamos buscar o preço da especialidade , que é o preco base da consulta
+  DECLARE consulta_preco DECIMAL(8,2);
+  SELECT e.preco 
+  into consulta_preco
+  FROM especialidade e
+  JOIN veterinario v ON e.id_especialidade = v.id_especialidade
+  WHERE v.id_veterinario = p_id_veterinario;
+
+  --Inserimos os valores todos na nova consulta
+  INSERT INTO Consultas (dia_consulta, hora_inicio , motivo, id_animal, id_vet,
+                        id_rececionista, data_marcacao,preco_consulta)
   VALUES (p_data, p_hora, p_motivo, p_id_animal, p_id_veterinario,
-          p_id_rececionista, CURDATE());
+          p_id_rececionista, CURDATE() , consulta_preco);
   SET p_id_consulta = LAST_INSERT_ID();
 END $$
 
@@ -159,12 +200,13 @@ END $$
 -- ROW_COUNT() diz quantas linhas o UPDATE alterou: 0 quer dizer que a consulta
 -- não estava no estado certo. P4, P5 e P8 usam a mesma verificação.
 --   CALL sp_reagendar_consulta(23, '2027-01-06', '11:30');
+-- p_data seria a nova data(dia mes e ano) e p_hora a nova hora da consulta.
 -- -----------------------------------------------------------------------------
 CREATE PROCEDURE sp_reagendar_consulta (
   IN p_id_consulta INT, IN p_data DATE, IN p_hora TIME)
 BEGIN
   UPDATE Consulta
-     SET data = p_data, hora = p_hora
+     SET dia_consulta = p_data, hora_inicio = p_hora , data_marcacao = CURDATE()
    WHERE id_consulta = p_id_consulta AND estado = 'agendada';
 
   IF ROW_COUNT() = 0 THEN
@@ -212,6 +254,35 @@ BEGIN
   END IF;
 END $$
 
+
+--------------------------------------------------------------------------------
+-- P6.1 Atualizar o preço total da consulta com o preço total da receita
+-- Este procedimento serve como auxiliar ao P6 para atualizar o preço de uma consulta , 
+-- depois de ter sido passado uma receita.
+-- -----------------------------------------------------------------------------
+CREATE PROCEDURE sp_atualizar_preco_consulta (
+  IN p_id_consulta INT, IN p_id_receita INT)
+BEGIN
+  DECLARE v_preco_total DECIMAL(10,2);
+
+  --Coloca em v_preco_total o preço total da receita, que é a soma do preço unitário de cada medicamento 
+  --vezes a quantidade prescrita
+  SELECT SUM(quantidade * preco_unitario) INTO v_preco_total
+    FROM Prescricoes
+   WHERE id_receita = p_id_receita;
+
+  --Atualiza o valor total da consulta, somando o preço total da receita ao valor total atual da consulta
+  UPDATE Consulta
+     SET valor_total = valor_total + v_preco_total
+   WHERE id_consulta = p_id_consulta;
+
+   IF(ROW_COUNT() = 0) THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Não foi possível atualizar o preço da consulta , pois esta não existe';
+  END IF;
+END $$
+
+
 -- -----------------------------------------------------------------------------
 -- P6. Passar a receita de uma consulta                       (RM06, RC11–RC13)
 -- A receita e a baixa do stock são uma só transação: se faltar stock de um
@@ -243,7 +314,7 @@ BEGIN
   -- RC11: consulta já realizada e ainda sem receita. FOR UPDATE bloqueia a
   -- consulta, para não ser paga enquanto a receita está a ser passada.
   SELECT estado INTO v_estado
-    FROM Consulta
+    FROM Consultas
    WHERE id_consulta = p_id_consulta
      FOR UPDATE;
   IF v_estado IS NULL OR v_estado <> 'realizada' THEN
@@ -299,6 +370,9 @@ BEGIN
     JOIN Prescricoes p ON p.id_medicamento = m.id_medicamento
      SET m.stock = m.stock - p.quantidade
    WHERE p.id_receita = v_id_receita;
+
+
+   CALL sp_atualizar_preco_consulta(p_id_consulta,v_id_receita);
 
   COMMIT;
 END $$
