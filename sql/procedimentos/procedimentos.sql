@@ -250,6 +250,7 @@ BEGIN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'Só se pode passar receita numa consulta realizada e por pagar.';
   END IF;
+  --Verifica se já existe receita para a consulta (RC11). Se sim, não se pode passar outra.
   SELECT COUNT(*) INTO v_receitados
     FROM Receita
    WHERE id_consulta = p_id_consulta;
@@ -275,23 +276,29 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_mensagem;
   END IF;
 
+  INSERT INTO Receita (id_consulta)
+  VALUES (p_id_consulta);
+  --Vai buscar o ultimo ID inserido para usar na tabela Prescricoes
+  DECLARE v_id_receita INT DEFAULT LAST_INSERT_ID();
+
   -- RD14: o preço unitário é o do medicamento neste dia.
-  INSERT INTO Receita (id_consulta, id_medicamento, quantidade, dose, frequencia,
+  INSERT INTO Prescricoes (id_receita, id_medicamento, quantidade, dose, frequencia,
                        duracao_dias, preco_unitario)
-  SELECT p_id_consulta, m.id_medicamento, j.quantidade, j.dose, j.frequencia,
+  SELECT v_id_receita, m.id_medicamento, j.quantidade, j.dose, j.frequencia,
          j.dias, m.preco_atual
     FROM JSON_TABLE(p_medicamentos, '$[*]' COLUMNS (
            id          INT          PATH '$.id',
            quantidade  INT          PATH '$.quantidade',
            dose        VARCHAR(30)  PATH '$.dose',
            frequencia  VARCHAR(30)  PATH '$.frequencia',
-           dias        INT          PATH '$.dias')) AS j
+           dias        INT          PATH '$.dias')) 
+    AS j
     JOIN Medicamento m ON m.id_medicamento = j.id;
 
   UPDATE Medicamento m
-    JOIN Receita r ON r.id_medicamento = m.id_medicamento
-     SET m.stock = m.stock - r.quantidade
-   WHERE r.id_consulta = p_id_consulta;
+    JOIN Prescricoes p ON p.id_medicamento = m.id_medicamento
+     SET m.stock = m.stock - p.quantidade
+   WHERE p.id_receita = v_id_receita;
 
   COMMIT;
 END $$
@@ -323,7 +330,8 @@ END $$
 --   CALL sp_registar_pagamento(17, 'mbway');
 -- -----------------------------------------------------------------------------
 CREATE PROCEDURE sp_registar_pagamento (
-  IN p_id_consulta INT, IN p_metodo ENUM('numerario','multibanco','mbway'))
+  IN p_id_consulta INT, IN p_metodo ENUM('numerario','multibanco','mbway')
+)
 BEGIN
   UPDATE Consulta
      SET valor_pago       = fn_valor_consulta(p_id_consulta),
@@ -332,6 +340,7 @@ BEGIN
          metodo_pagamento = p_metodo
    WHERE id_consulta = p_id_consulta AND estado = 'realizada';
 
+  --Row count verifica o número de colunas afetadas pela instrução anterior
   IF ROW_COUNT() = 0 THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'Só se pode pagar uma consulta realizada e ainda por pagar.';
