@@ -32,43 +32,6 @@ BEGIN
   END IF;
 END $$
 
--- RC10: o veterinário e o animal têm de estar livres nesse dia e hora. As
--- consultas canceladas não ocupam o horário.
--- Se dois rececionistas marcarem ao mesmo tempo para o mesmo veterinário, o
--- segundo espera pelo primeiro (FOR UPDATE no veterinário) e já vê a consulta
--- dele (FOR SHARE lê os dados mais recentes, e não os do início da transação).
-CREATE PROCEDURE sp_validar_horario (
-  IN p_id_consulta INT, IN p_id_veterinario INT, IN p_id_animal INT,
-  IN p_data DATE, IN p_hora TIME)
-BEGIN
-  DECLARE v_id INT;
-  DECLARE v_conflitos INT;
-
-  SELECT id_funcionario INTO v_id
-    FROM Veterinario
-   WHERE id_funcionario = p_id_veterinario
-     FOR UPDATE;
-
-  SELECT COUNT(*) INTO v_conflitos
-    FROM Consulta
-   WHERE id_veterinario = p_id_veterinario AND data = p_data AND hora = p_hora
-     AND estado <> 'cancelada' AND id_consulta <> p_id_consulta
-     FOR SHARE;
-  IF v_conflitos > 0 THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'O veterinário já tem uma consulta nesse dia e hora.';
-  END IF;
-
-  SELECT COUNT(*) INTO v_conflitos
-    FROM Consulta
-   WHERE id_animal = p_id_animal AND data = p_data AND hora = p_hora
-     AND estado <> 'cancelada' AND id_consulta <> p_id_consulta
-     FOR SHARE;
-  IF v_conflitos > 0 THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'O animal já tem uma consulta nesse dia e hora.';
-  END IF;
-END $$
 
 -- -----------------------------------------------------------------------------
 -- G1. Marcar uma consulta (RD11, RC10, RC14).
