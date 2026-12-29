@@ -171,15 +171,15 @@ BEGIN
    WHERE id_funcionario = p_id_veterinario
      FOR UPDATE;
 
-  SELECT COUNT(*) INTO v_conflitos
-    FROM Consulta
-   WHERE id_veterinario = p_id_veterinario AND data = p_data AND hora = p_hora
-     AND estado <> 'cancelada' AND id_consulta <> p_id_consulta
-     FOR SHARE;
-  IF v_conflitos > 0 THEN
+  -- Verificar se o veterinário está disponível no hórario marcado
+  IF NOT fn_agendamento_valido(p_id_veterinario, p_data, p_hora) THEN
     SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'O veterinário já tem uma consulta nesse dia e hora.';
+      SET MESSAGE_TEXT = 'O agendamento não é válido.';
   END IF;
+
+
+  -- O veterinário está disponível e o agendamento é válido
+  -- Basta verificar se o animal possui alguma consulta nesse horário, que não seja a própria (no caso de UPDATE).
 
   SELECT COUNT(*) INTO v_conflitos
     FROM Consulta

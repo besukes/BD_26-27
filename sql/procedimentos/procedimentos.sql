@@ -11,7 +11,10 @@ USE VetCare;
 
 DROP FUNCTION  IF EXISTS fn_valor_consulta;
 DROP FUNCTION  IF EXISTS fn_divida_cliente;
+DROP FUNCTION  IF EXISTS fn_get_tempo_consulta;
 DROP FUNCTION  IF EXISTS fn_veterinario_livre;
+DROP FUNCTION  IF EXISTS fn_data_agendamento_valida;
+DROP FUNCTION  IF EXISTS fn_agendamento_valido;
 DROP PROCEDURE IF EXISTS sp_registar_cliente;
 DROP PROCEDURE IF EXISTS sp_agendar_consulta;
 DROP PROCEDURE IF EXISTS sp_reagendar_consulta;
@@ -64,15 +67,11 @@ BEGIN
   RETURN v_total;
 END $$
 
+--------------------------------------------------------------
+-- F3 . Função que dado um veterinário devolve o tempo que uma consulta com ele demora
 -- -----------------------------------------------------------------------------
--- F3. O veterinário está livre nesse dia e hora?             (RM02, RC10)
--- Devolve 1 (livre) ou 0 (ocupado). Serve para a receção escolher o veterinário
--- antes de marcar; quem impede a marcação repetida é o gatilho.
---   SELECT veterinario FROM vw_veterinarios
---    WHERE fn_veterinario_livre(id_veterinario, '2027-01-05', '10:00');
--- -----------------------------------------------------------------------------
-CREATE FUNCTION fn_veterinario_livre (p_id_veterinario INT, p_data DATE, p_hora TIME)
-RETURNS BOOLEAN
+CREATE FUNCTION fn_get_tempo_consulta (p_id_veterinario INT)
+RETURNS TIME
 READS SQL DATA
 BEGIN
   DECLARE v_vet_especialidade ENUM('clinico geral','dermatologia','ortopedia');
@@ -85,11 +84,28 @@ BEGIN
 
   IF(v_vet_especialidade = 'clinico geral') THEN
     SET v_tempo_consulta = '00:20:00';
-  ELSEIF(v_vet_especialidade = 'dermatologia') THEN
+  ELSE IFF(v_vet_especialidade = 'dermatologia') THEN
     SET v_tempo_consulta = '00:30:00';
-  ELSEIF(v_vet_especialidade = 'ortopedia') THEN
+  ELSE IF(v_vet_especialidade = 'ortopedia') THEN
     SET v_tempo_consulta = '00:40:00';
   END IF;
+
+  RETURN v_tempo_consulta;
+END $$
+
+
+-- -----------------------------------------------------------------------------
+-- F4. O veterinário está livre nesse dia e hora?             (RM02, RC10)
+-- Devolve 1 (livre) ou 0 (ocupado). Serve para a receção escolher o veterinário
+-- antes de marcar; quem impede a marcação repetida é o gatilho.
+--   SELECT veterinario FROM vw_veterinarios
+--    WHERE fn_veterinario_livre(id_veterinario, '2027-01-05', '10:00');
+-- -----------------------------------------------------------------------------
+CREATE FUNCTION fn_veterinario_livre (p_id_veterinario INT, p_data DATE, p_hora TIME)
+RETURNS BOOLEAN
+READS SQL DATA
+BEGIN
+  DECLARE v_tempo_consulta TIME = fn_get_tempo_consulta(p_id_veterinario);
 
   -- O veterinario está livre se não existir nenhuma consulta não cancelada desse mesmo veterinario
   -- tal que a duração da consulta coincida com a hora de inicio da nova consulta. 
@@ -97,7 +113,7 @@ BEGIN
   -- + o tempo da consulta, então o veterinario está livre.
   -- Importante denotar que a clinica só está aberta entre as 8h e as 23h
   RETURN NOT EXISTS 
-    (SELECT 1 FROM Consulta
+    (SELECT 1 FROM Consultas
       WHERE id_veterinario = p_id_veterinario AND estado <> 'cancelada'
         AND (dia_consulta = p_data 
           AND (
@@ -118,8 +134,41 @@ END $$
 
 
 
+
+CREATE FUNCTION fn_animal_livre (p_id_veterinario INT , p_animal INT, p_data DATE, p_hora TIME)
+RETURNS BOOLEAN
+READS SQL DATA
+BEGIN
+  DECLARE v_tempo_consulta TIME = fn_get_tempo_consulta(p_id_veterinario);
+
+  -- O animal está livre se não existir nenhuma consulta não cancelada desse mesmo animal
+  -- tal que a duração da consulta coincida com a hora de inicio da nova consulta. 
+  -- Ou seja, se a hora de inicio da nova consulta for maior que a hora de inicio da consulta existente 
+  -- + o tempo da consulta, então o animal está livre.
+  -- Importante denotar que a clinica só está aberta entre as 8h e as 23h
+  RETURN NOT EXISTS 
+    (SELECT 1 FROM Consultas
+      WHERE id_animal = p_animal AND estado <> 'cancelada'
+        AND (dia_consulta = p_data 
+          AND (
+              -- Verifica se a duração da consulta existente coincide com a hora de inicio da nova consulta
+              (p_hora >= hora_inicio 
+                AND p_hora < ADDTIME(hora_inicio, v_tempo_consulta)
+              ) 
+              -- Verifica se a hora de inicio de uma existente consulta coincide com a duração que esta consulta teria
+              -- Damos um desconto de 10 minutos , assim podem haver tempos de espera mas haverá mais consultas
+              OR 
+              (p_hora < hora_inicio 
+                AND ADDTIME(p_hora, SUBTIME(v_tempo_consulta,'00:10:00')) > hora_inicio
+              )
+          )
+        )
+    );
+END $$
+
+
 -----------------------------------------------------------------------
--- F4. Devolve true se a data e hora do agendamento são válidas e false caso contrário
+-- F5. Devolve true se a data e hora do agendamento são válidas e false caso contrário
 -- Só é possivel agendar uma consulta se a data for maior ou igual a data atual 
 -- e a hora estiver entre as 8h e as 22h30min , pois o horário de funcionamento da clinica é das 8h às 23h 
 -- e a consulta mais longa é de 40 minutos (ortopedia) , logo a consulta mais tardia que pode ser agendada é às 22h30min. 
@@ -134,7 +183,7 @@ END $$
 
 
 ------------------------------------------------------------------
--- F5. Devolve true se o agendamento é válido e false caso contrário
+-- F6. Devolve true se o agendamento é válido e false caso contrário
 --    Verifica se o agendamento é válido tendo em conta a data e hora da consulta 
 --    e se o veterinário está livre nesse dia e hora
 --------------------------------------------------------------------
