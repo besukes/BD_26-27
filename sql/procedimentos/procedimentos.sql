@@ -76,6 +76,7 @@ READS SQL DATA
 BEGIN
   DECLARE v_vet_especialidade ENUM('clinico geral','dermatologia','ortopedia');
   DECLARE v_tempo_consulta TIME;
+  
   SELECT e.designacao INTO v_vet_especialidade
     FROM Veterinarios AS v
     JOIN Especialidades AS e ON 
@@ -84,7 +85,7 @@ BEGIN
 
   IF(v_vet_especialidade = 'clinico geral') THEN
     SET v_tempo_consulta = '00:20:00';
-  ELSE IFF(v_vet_especialidade = 'dermatologia') THEN
+  ELSE IF(v_vet_especialidade = 'dermatologia') THEN
     SET v_tempo_consulta = '00:30:00';
   ELSE IF(v_vet_especialidade = 'ortopedia') THEN
     SET v_tempo_consulta = '00:40:00';
@@ -105,7 +106,8 @@ CREATE FUNCTION fn_veterinario_livre (p_id_veterinario INT, p_data DATE, p_hora 
 RETURNS BOOLEAN
 READS SQL DATA
 BEGIN
-  DECLARE v_tempo_consulta TIME = fn_get_tempo_consulta(p_id_veterinario);
+  DECLARE v_tempo_consulta TIME;
+  SET v_tempo_consulta = fn_get_tempo_consulta(p_id_veterinario);
 
   -- O veterinario está livre se não existir nenhuma consulta não cancelada desse mesmo veterinario
   -- tal que a duração da consulta coincida com a hora de inicio da nova consulta. 
@@ -441,10 +443,10 @@ BEGIN
     FROM Consultas AS c
    WHERE c.id_consulta = p_id_consulta
      FOR UPDATE;
-  IF v_estado IS NULL OR v_estado <> 'realizada' THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'Só se pode passar receita numa consulta realizada e por pagar.';
-  END IF;
+	IF (v_estado IS NULL OR v_estado <> 'realizada') THEN
+		SIGNAL SQLSTATE '45000'
+			SET MESSAGE_TEXT = 'Só se pode passar receita numa consulta realizada e por pagar.';
+	END IF;
   --Verifica se já existe receita para a consulta (RC11). Se sim, não se pode passar outra.
   SELECT COUNT(*) INTO v_receitados
     FROM Receitas AS r
@@ -510,7 +512,7 @@ END $$
 -- -----------------------------------------------------------------------------
 CREATE PROCEDURE sp_entrada_stock (IN p_id_medicamento INT, IN p_quantidade INT)
 BEGIN
-  IF p_quantidade IS NULL OR p_quantidade <= 0 THEN
+  IF (p_quantidade IS NULL OR p_quantidade <= 0) THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'A quantidade tem de ser maior do que zero.';
   END IF;
