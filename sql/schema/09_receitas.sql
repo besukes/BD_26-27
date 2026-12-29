@@ -25,9 +25,9 @@ CREATE TABLE IF NOT EXISTS Prescricoes(
   preco_unitario  DECIMAL(8,2)  NOT NULL,    -- preço praticado nesse dia
   PRIMARY KEY (id_receita, id_medicamento),
   CONSTRAINT fk_prescricao_receita FOREIGN KEY (id_receita)
-    REFERENCES Receitas (id_consulta),
+    REFERENCES Receitas (id_receita) ON DELETE CASCADE,
   CONSTRAINT fk_prescricao_medicamento FOREIGN KEY (id_medicamento)
-    REFERENCES Medicamentos (id_medicamento),
+    REFERENCES Medicamentos (id_medicamento) ON DELETE CASCADE,
   CONSTRAINT ck_prescricao_quantidade CHECK (quantidade > 0),
   CONSTRAINT ck_prescricao_duracao CHECK (duracao > 0),
   CONSTRAINT ck_prescricao_preco CHECK (preco_unitario > 0)
