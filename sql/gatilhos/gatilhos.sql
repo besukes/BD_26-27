@@ -24,9 +24,11 @@ DELIMITER $$
 -- RD11: quem marca a consulta tem de ser um rececionista.
 CREATE PROCEDURE sp_validar_rececionista (IN p_id_funcionario INT)
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM Funcionario
-                  WHERE id_funcionario = p_id_funcionario
-                    AND funcao = 'rececionista') THEN
+  IF NOT EXISTS (SELECT 1 FROM Funcionarios AS f
+                  WHERE f.id_funcionario = p_id_funcionario
+                    AND f.funcao = 'rececionista'
+                ) 
+  THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'A consulta tem de ser marcada por um rececionista.';
   END IF;
@@ -40,7 +42,7 @@ END $$
 -- e o pagamento sejam alterações e fiquem na auditoria (G3).
 -- -----------------------------------------------------------------------------
 CREATE TRIGGER tg_consulta_antes_inserir
-BEFORE INSERT ON Consulta FOR EACH ROW
+BEFORE INSERT ON Consultas FOR EACH ROW
 BEGIN
   DECLARE v_preco DECIMAL(8,2);
 
@@ -54,8 +56,9 @@ BEGIN
                           NEW.data, NEW.hora);
 
   SELECT e.preco INTO v_preco
-    FROM Veterinario v
-    JOIN Especialidade e ON e.id_especialidade = v.id_especialidade
+    FROM Veterinarios AS v
+    JOIN Especialidades AS e 
+      ON e.id_especialidade = v.id_especialidade
    WHERE v.id_funcionario = NEW.id_veterinario;
   IF v_preco IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O veterinário indicado não existe.';
@@ -69,7 +72,7 @@ END $$
 -- veterinário, e nesse caso é o da especialidade do novo.
 -- -----------------------------------------------------------------------------
 CREATE TRIGGER tg_consulta_antes_alterar
-BEFORE UPDATE ON Consulta FOR EACH ROW
+BEFORE UPDATE ON Consultas FOR EACH ROW
 BEGIN
   DECLARE v_preco DECIMAL(8,2);
 
@@ -92,8 +95,9 @@ BEGIN
         SET MESSAGE_TEXT = 'Só se pode mudar o veterinário de uma consulta agendada.';
     END IF;
     SELECT e.preco INTO v_preco
-      FROM Veterinario v
-      JOIN Especialidade e ON e.id_especialidade = v.id_especialidade
+      FROM Veterinarios AS v
+      JOIN Especialidades AS e 
+        ON e.id_especialidade = v.id_especialidade
      WHERE v.id_funcionario = NEW.id_veterinario;
     IF v_preco IS NULL THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O veterinário indicado não existe.';
@@ -115,10 +119,10 @@ END $$
 -- O gatilho limpa a variável, para o motivo não passar para o cancelamento seguinte.
 -- -----------------------------------------------------------------------------
 CREATE TRIGGER tg_consulta_auditoria
-AFTER UPDATE ON Consulta FOR EACH ROW
+AFTER UPDATE ON Consultas FOR EACH ROW
 BEGIN
   IF NEW.estado = 'cancelada' AND OLD.estado <> 'cancelada' THEN
-    INSERT INTO Auditoria (tabela, id_registo, operacao, detalhe, utilizador)
+    INSERT INTO Auditorias (tabela, id_registo, operacao, detalhe, utilizador)
     VALUES ('Consulta', NEW.id_consulta, 'cancelamento',
             LEFT(@motivo_cancelamento, 255), USER());
     SET @motivo_cancelamento = NULL;
@@ -127,7 +131,7 @@ BEGIN
   IF NOT (NEW.valor_pago       <=> OLD.valor_pago
       AND NEW.data_pagamento   <=> OLD.data_pagamento
       AND NEW.metodo_pagamento <=> OLD.metodo_pagamento) THEN
-    INSERT INTO Auditoria (tabela, id_registo, operacao, detalhe, utilizador)
+    INSERT INTO Auditorias (tabela, id_registo, operacao, detalhe, utilizador)
     VALUES ('Consulta', NEW.id_consulta, 'pagamento',
             CASE
               WHEN OLD.valor_pago IS NULL THEN
@@ -147,10 +151,10 @@ END $$
 -- G4. Auditoria dos movimentos de stock (RC17): entradas e saídas.
 -- -----------------------------------------------------------------------------
 CREATE TRIGGER tg_medicamento_auditoria
-AFTER UPDATE ON Medicamento FOR EACH ROW
+AFTER UPDATE ON Medicamentos FOR EACH ROW
 BEGIN
   IF NEW.stock <> OLD.stock THEN
-    INSERT INTO Auditoria (tabela, id_registo, operacao, detalhe, utilizador)
+    INSERT INTO Auditorias (tabela, id_registo, operacao, detalhe, utilizador)
     VALUES ('Medicamento', NEW.id_medicamento, 'stock',
             CONCAT(IF(NEW.stock > OLD.stock, 'Entrada de ', 'Saída de '),
                    ABS(NEW.stock - OLD.stock), ' unidade(s): stock de ',
@@ -159,6 +163,9 @@ BEGIN
   END IF;
 END $$
 
+
+
+
 CREATE PROCEDURE sp_validar_horario (
   IN p_id_consulta INT, IN p_id_veterinario INT, IN p_id_animal INT,
   IN p_data DATE, IN p_hora TIME)
@@ -166,28 +173,15 @@ BEGIN
   DECLARE v_id INT;
   DECLARE v_conflitos INT;
 
-  SELECT id_funcionario INTO v_id
-    FROM Veterinario
-   WHERE id_funcionario = p_id_veterinario
+  SELECT v.id_funcionario INTO v_id
+    FROM Veterinarios AS v
+   WHERE v.id_funcionario = p_id_veterinario
      FOR UPDATE;
 
-  -- Verificar se o veterinário está disponível no hórario marcado
+  -- Verificar se o agendamento pretendido é válido
   IF NOT fn_agendamento_valido(p_id_veterinario, p_data, p_hora) THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'O agendamento não é válido.';
   END IF;
 
-
-  -- O veterinário está disponível e o agendamento é válido
-  -- Basta verificar se o animal possui alguma consulta nesse horário, que não seja a própria (no caso de UPDATE).
-
-  SELECT COUNT(*) INTO v_conflitos
-    FROM Consulta
-   WHERE id_animal = p_id_animal AND data = p_data AND hora = p_hora
-     AND estado <> 'cancelada' AND id_consulta <> p_id_consulta
-     FOR SHARE;
-  IF v_conflitos > 0 THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'O animal já tem uma consulta nesse dia e hora.';
-  END IF;
 END $$
