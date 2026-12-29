@@ -40,8 +40,6 @@ CREATE TABLE IF NOT EXISTS Consultas (
     OR (peso_animal IS NOT NULL AND relatorio IS NOT NULL)),
   -- paga <=> pagamento completo (RD16, RC15)
   CONSTRAINT ck_consulta_pagamento CHECK (
-    (estado = 'paga'  AND valor_pago IS NOT NULL AND valor_pago > 0
-                      AND data_pagamento IS NOT NULL AND metodo_pagamento IS NOT NULL)
-    OR (estado <> 'paga' AND valor_pago IS NULL
-                         AND data_pagamento IS NULL AND metodo_pagamento IS NULL))
+    (estado = 'paga' AND data_pagamento IS NOT NULL AND metodo_pagamento IS NOT NULL)
+    OR (estado <> 'paga' AND data_pagamento IS NULL AND metodo_pagamento IS NULL))
 ) ENGINE = InnoDB;
