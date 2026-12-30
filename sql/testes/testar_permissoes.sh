@@ -1,4 +1,5 @@
 
+
 set -uo pipefail
 
 PAPEIS="administrador direcao veterinario rececionista armazem"
@@ -38,7 +39,7 @@ rececionista|nao|SELECT * FROM Auditorias
 armazem|sim|SELECT * FROM vw_medicamentos_receitados
 armazem|sim|SELECT id_medicamento, quantidade FROM Prescricoes
 armazem|sim|INSERT INTO Medicamentos SELECT * FROM Medicamentos WHERE FALSE
-armazem|sim|UPDATE Medicamentos SET preco = 1 WHERE FALSE
+armazem|sim|UPDATE Medicamentos SET preco_atual = 1 WHERE FALSE
 armazem|sim|CALL sp_entrada_stock(-1, 1)
 armazem|nao|UPDATE Medicamentos SET stock = 0 WHERE FALSE
 armazem|nao|SELECT dose FROM Prescricoes
