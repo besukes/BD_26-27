@@ -53,7 +53,7 @@ BEGIN
 
   CALL sp_validar_rececionista(NEW.id_rececionista);
   CALL sp_validar_horario(NEW.id_consulta, NEW.id_veterinario, NEW.id_animal,
-                          NEW.data, NEW.hora);
+                          NEW.dia_consulta, NEW.hora_inicio);
 
   SELECT e.preco INTO v_preco
     FROM Veterinarios AS v
@@ -63,7 +63,7 @@ BEGIN
   IF v_preco IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O veterinário indicado não existe.';
   END IF;
-  SET NEW.preco = v_preco;
+  SET NEW.preco_consulta = v_preco;
 END $$
 
 -- -----------------------------------------------------------------------------
@@ -82,11 +82,11 @@ BEGIN
 
   IF NEW.estado <> 'cancelada'
      AND (OLD.estado = 'cancelada'
-          OR NEW.data <> OLD.data OR NEW.hora <> OLD.hora
+          OR NEW.dia_consulta <> OLD.dia_consulta OR NEW.hora_inicio <> OLD.hora_inicio
           OR NEW.id_veterinario <> OLD.id_veterinario
           OR NEW.id_animal <> OLD.id_animal) THEN
     CALL sp_validar_horario(NEW.id_consulta, NEW.id_veterinario, NEW.id_animal,
-                            NEW.data, NEW.hora);
+                            NEW.dia_consulta, NEW.hora_inicio);
   END IF;
 
   IF NEW.id_veterinario <> OLD.id_veterinario THEN
@@ -102,8 +102,8 @@ BEGIN
     IF v_preco IS NULL THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O veterinário indicado não existe.';
     END IF;
-    SET NEW.preco = v_preco;
-  ELSEIF NEW.preco <> OLD.preco THEN
+    SET NEW.preco_consulta = v_preco;
+  ELSEIF NEW.preco_consulta <> OLD.preco_consulta THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'O preço de uma consulta marcada não pode ser alterado.';
   END IF;
@@ -128,22 +128,13 @@ BEGIN
     SET @motivo_cancelamento = NULL;
   END IF;
 
-  IF NOT (NEW.valor_pago       <=> OLD.valor_pago
-      AND NEW.data_pagamento   <=> OLD.data_pagamento
-      AND NEW.metodo_pagamento <=> OLD.metodo_pagamento) THEN
+  IF NOT (NEW.data_pagamento   <=> OLD.data_pagamento
+          AND NEW.metodo_pagamento <=> OLD.metodo_pagamento) THEN
     INSERT INTO Auditorias (tabela, id_registo, operacao, detalhe, utilizador)
     VALUES ('Consulta', NEW.id_consulta, 'pagamento',
-            CASE
-              WHEN OLD.valor_pago IS NULL THEN
-                CONCAT('Pagamento de ', NEW.valor_pago, ' (', NEW.metodo_pagamento, ')')
-              WHEN NEW.valor_pago IS NULL THEN
-                CONCAT('Pagamento anulado: ', OLD.valor_pago, ' (', OLD.metodo_pagamento, ')')
-              ELSE
-                CONCAT('Pagamento alterado: ',
-                       OLD.valor_pago, ' (', OLD.metodo_pagamento, ', ', OLD.data_pagamento, ') para ',
-                       NEW.valor_pago, ' (', NEW.metodo_pagamento, ', ', NEW.data_pagamento, ')')
-            END,
-            USER());
+            CONCAT('Pagamento de: ',OLD.preco_consulta, 'através de ', OLD.metodo_pagamento),
+            USER()
+            );
   END IF;
 END $$
 
@@ -179,7 +170,7 @@ BEGIN
      FOR UPDATE;
 
   -- Verificar se o agendamento pretendido é válido
-  IF NOT fn_agendamento_valido(p_id_veterinario, p_data, p_hora) THEN
+  IF NOT fn_agendamento_valido(p_id_animal,p_id_veterinario, p_data, p_hora) THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'O agendamento não é válido.';
   END IF;

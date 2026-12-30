@@ -13,6 +13,7 @@ DROP FUNCTION  IF EXISTS fn_valor_consulta;
 DROP FUNCTION  IF EXISTS fn_divida_cliente;
 DROP FUNCTION  IF EXISTS fn_get_tempo_consulta;
 DROP FUNCTION  IF EXISTS fn_veterinario_livre;
+DROP FUNCTION  IF EXISTS fn_animal_livre;
 DROP FUNCTION  IF EXISTS fn_data_agendamento_valida;
 DROP FUNCTION  IF EXISTS fn_agendamento_valido;
 DROP PROCEDURE IF EXISTS sp_registar_cliente;
@@ -67,27 +68,27 @@ BEGIN
   RETURN v_total;
 END $$
 
---------------------------------------------------------------
+-- ------------------------------------------------------------
 -- F3 . Função que dado um veterinário devolve o tempo que uma consulta com ele demora
 -- -----------------------------------------------------------------------------
 CREATE FUNCTION fn_get_tempo_consulta (p_id_veterinario INT)
 RETURNS TIME
 READS SQL DATA
 BEGIN
-  DECLARE v_vet_especialidade ENUM('clinico geral','dermatologia','ortopedia');
+  DECLARE v_vet_especialidade ENUM('geral','dermatologia','ortopedia');
   DECLARE v_tempo_consulta TIME;
   
   SELECT e.designacao INTO v_vet_especialidade
     FROM Veterinarios AS v
     JOIN Especialidades AS e ON 
     v.id_especialidade = e.id_especialidade
-   WHERE v.id_veterinario = p_id_veterinario;
+   WHERE v.id_funcionario = p_id_veterinario;
 
-  IF(v_vet_especialidade = 'clinico geral') THEN
+  IF(v_vet_especialidade = 'geral') THEN
     SET v_tempo_consulta = '00:20:00';
-  ELSE IF(v_vet_especialidade = 'dermatologia') THEN
+  ELSEIF(v_vet_especialidade = 'dermatologia') THEN
     SET v_tempo_consulta = '00:30:00';
-  ELSE IF(v_vet_especialidade = 'ortopedia') THEN
+  ELSEIF(v_vet_especialidade = 'ortopedia') THEN
     SET v_tempo_consulta = '00:40:00';
   END IF;
 
@@ -102,13 +103,10 @@ END $$
 --   SELECT veterinario FROM vw_veterinarios
 --    WHERE fn_veterinario_livre(id_veterinario, '2027-01-05', '10:00');
 -- -----------------------------------------------------------------------------
-CREATE FUNCTION fn_veterinario_livre (p_id_veterinario INT, p_data DATE, p_hora TIME)
+CREATE FUNCTION fn_veterinario_livre (p_id_veterinario INT, p_data DATE, p_hora TIME , tempo_consulta TIME)
 RETURNS BOOLEAN
 READS SQL DATA
 BEGIN
-  DECLARE v_tempo_consulta TIME;
-  SET v_tempo_consulta = fn_get_tempo_consulta(p_id_veterinario);
-
   -- O veterinario está livre se não existir nenhuma consulta não cancelada desse mesmo veterinario
   -- tal que a duração da consulta coincida com a hora de inicio da nova consulta. 
   -- Ou seja, se a hora de inicio da nova consulta for maior que a hora de inicio da consulta existente 
@@ -121,13 +119,13 @@ BEGIN
           AND (
               -- Verifica se a duração da consulta existente coincide com a hora de inicio da nova consulta
               (p_hora >= c.hora_inicio 
-                AND p_hora < ADDTIME(c.hora_inicio, v_tempo_consulta)
+                AND p_hora < ADDTIME(c.hora_inicio, tempo_consulta)
               ) 
               -- Verifica se a hora de inicio de uma existente consulta coincide com a duração que esta consulta teria
               -- Damos um desconto de 10 minutos , assim podem haver tempos de espera mas haverá mais consultas
               OR 
               (p_hora < c.hora_inicio 
-                AND ADDTIME(p_hora, SUBTIME(v_tempo_consulta,'00:10:00')) > c.hora_inicio
+                AND ADDTIME(p_hora, SUBTIME(tempo_consulta,'00:10:00')) > c.hora_inicio
               )
           )
         )
@@ -140,12 +138,10 @@ END $$
 -- F5. O animal está livre nesse dia e hora?            
 -- Devolve 1 (livre) ou 0 (ocupado).
 -- -----------------------------------------------------------------------------
-CREATE FUNCTION fn_animal_livre (p_id_veterinario INT , p_animal INT, p_data DATE, p_hora TIME)
+CREATE FUNCTION fn_animal_livre (p_animal INT, p_data DATE, p_hora TIME , tempo_consulta TIME)
 RETURNS BOOLEAN
 READS SQL DATA
 BEGIN
-  DECLARE v_tempo_consulta TIME = fn_get_tempo_consulta(p_id_veterinario);
-
   -- O animal está livre se não existir nenhuma consulta não cancelada desse mesmo animal
   -- tal que a duração da consulta coincida com a hora de inicio da nova consulta. 
   -- Ou seja, se a hora de inicio da nova consulta for maior que a hora de inicio da consulta existente 
@@ -158,13 +154,13 @@ BEGIN
           AND (
               -- Verifica se a duração da consulta existente coincide com a hora de inicio da nova consulta
               (p_hora >= c.hora_inicio 
-                AND p_hora < ADDTIME(c.hora_inicio, v_tempo_consulta)
+                AND p_hora < ADDTIME(c.hora_inicio, tempo_consulta)
               ) 
               -- Verifica se a hora de inicio de uma existente consulta coincide com a duração que esta consulta teria
               -- Damos um desconto de 10 minutos , assim podem haver tempos de espera mas haverá mais consultas
               OR 
               (p_hora < c.hora_inicio 
-                AND ADDTIME(p_hora, SUBTIME(v_tempo_consulta,'00:10:00')) > c.hora_inicio
+                AND ADDTIME(p_hora, SUBTIME(tempo_consulta,'00:10:00')) > c.hora_inicio
               )
           )
         )
@@ -172,13 +168,13 @@ BEGIN
 END $$
 
 
------------------------------------------------------------------------
+-- ---------------------------------------------------------------------
 -- F6. Devolve true se a data e hora do agendamento são válidas e false caso contrário
 -- Só é possivel agendar uma consulta se a data for maior ou igual a data atual 
 -- e a hora estiver entre as 8h e as 22h30min , pois o horário de funcionamento da clinica é das 8h às 23h 
 -- e a consulta mais longa é de 40 minutos (ortopedia) , logo a consulta mais tardia que pode ser agendada é às 22h30min. 
 -- havendo assim uma folga de 10 minutos possível mas nada preocupante
-------------------------------------------------------------------------
+-- ----------------------------------------------------------------------
 CREATE FUNCTION fn_data_agendamento_valida(p_data DATE, p_hora TIME)
 RETURNS BOOLEAN
 NO SQL
@@ -187,32 +183,56 @@ BEGIN
 END $$
 
 
-------------------------------------------------------------------
+-- ----------------------------------------------------------------
 -- F7. Devolve true se o agendamento é válido e false caso contrário
 --    Verifica se o agendamento é válido tendo em conta a data e hora da consulta 
 --    e se o veterinário está livre nesse dia e hora
---------------------------------------------------------------------
-CREATE FUNCTION fn_agendamento_valido(p_id_veterinario INT, p_data DATE, p_hora TIME)
+-- ------------------------------------------------------------------
+CREATE FUNCTION fn_agendamento_valido(p_id_animal INT, p_id_veterinario INT, p_data DATE, p_hora TIME)
 RETURNS BOOLEAN
 NO SQL
 BEGIN
+  DECLARE v_tempo_consulta TIME DEFAULT fn_get_tempo_consulta(p_id_veterinario);
   -- Verificamos primeiro se a data e hora em que queremos agendar é válida
-  IF NOT fn_data_agendamento_valida(p_data, p_hora) THEN
-    SQL SIGNAL '45000' 
+  IF (NOT fn_data_agendamento_valida(p_data, p_hora)) THEN
+    SIGNAL SQLSTATE '45000' 
     SET MESSAGE_TEXT = 'A clínica só funciona entre as 8h e as 23h.Só da para agendar consultas entre as 8h e 22h30min.';
     RETURN FALSE;
+  END IF;
   -- Verificamos se o veterinário está livre nesse dia e hora
-  ELSE IF NOT fn_veterinario_livre(p_id_veterinario, p_data, p_hora) THEN
-    SQL SIGNAL '45000' 
+  IF (NOT fn_veterinario_livre(p_id_veterinario, p_data, p_hora,v_tempo_consulta)) THEN
+    SIGNAL SQLSTATE '45000' 
     SET MESSAGE_TEXT = 'O veterinário não está livre nesse dia e hora.';
     RETURN FALSE;
-  ELSE IF NOT fn_animal_livre(p_id_veterinario, p_data, p_hora) THEN
-    SQL SIGNAL '45000' 
+  END IF;
+  IF(NOT fn_animal_livre(p_id_animal, p_data, p_hora,v_tempo_consulta)) THEN
+    SIGNAL SQLSTATE '45000' 
     SET MESSAGE_TEXT = 'O animal já possui uma consulta marcada que coincide com o horário deste agendamento.';
     RETURN FALSE;
-  ELSE
-    RETURN TRUE;
   END IF;
+  RETURN TRUE;
+END $$
+
+
+
+-- -----------------------------------------------------------------------------
+-- F8. Devolve o preço total dos medicamentos receitados numa receita
+-- -----------------------------------------------------------------------------
+CREATE FUNCTION fn_get_preco_medicamentos (p_id_receita INT)
+RETURNS DECIMAL(10,2)
+READS SQL DATA
+BEGIN
+  DECLARE v_preco_total DECIMAL(10,2);
+
+  SELECT SUM(quantidade * preco_unitario) INTO v_preco_total
+    FROM Prescricoes AS p
+   WHERE p.id_receita = p_id_receita;
+
+  IF v_preco_total IS NULL THEN
+    SET v_preco_total = 0.00;
+  END IF;
+
+  RETURN v_preco_total;
 END $$
 
 
@@ -236,7 +256,7 @@ CREATE PROCEDURE sp_registar_cliente (
   IN  p_rua         VARCHAR(100),
   IN  p_cod_postal  CHAR(8),
   IN  p_localidade  VARCHAR(45),
-  IN  p_telefone    VARCHAR(15),
+  IN  p_telefone    VARCHAR(15)
 )
 BEGIN
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
@@ -283,23 +303,23 @@ BEGIN
   -- Estes IFS servem para verificar se a consulta a ser agendada é válida
   -- Verificamos se o animal existe , se a data e hora são válidas 
   -- e se o veterinário está livre nesse dia e hora
-  IF NOT EXISTS (SELECT 1 FROM Animal
-                  WHERE id_animal = p_id_animal AND estado = 'ativo') THEN
+  IF(NOT EXISTS (SELECT 1 FROM Animais AS a WHERE (a.id_animal = p_id_animal AND a.estado = 'ativo'))) THEN
       SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'O animal não existe ou está inativo.';
-  ELSE IF NOT fn_agendamento_valido(p_id_veterinario, p_data, p_hora) THEN
+  ELSEIF (NOT fn_agendamento_valido(p_id_animal,p_id_veterinario, p_data, p_hora)) THEN
       SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'O agendamento não é válido.';
   END IF;
 
-  --Vamos buscar o preço da especialidade , que é o preco base da consulta
-  SELECT e.preco INTO consulta_preco
+  -- Vamos buscar o preço da especialidade , que é o preco base da consulta
+  SELECT e.preco 
+  INTO consulta_preco
   FROM Veterinarios AS v
   JOIN Especialidades AS e
     ON e.id_especialidade = v.id_especialidade
-  WHERE v.id_veterinario = p_id_veterinario;
+  WHERE v.id_funcionario = p_id_veterinario;
 
-  --Inserimos os valores todos na nova consulta
+  -- Inserimos os valores todos na nova consulta
   INSERT INTO Consultas (dia_consulta, hora_inicio , motivo, id_animal, id_veterinario,
                         id_rececionista, data_marcacao,preco_consulta)
   VALUES (p_data, p_hora, p_motivo, p_id_animal, p_id_veterinario,
@@ -313,28 +333,34 @@ END $$
 -- P3. Reagendar uma consulta                                 (RM02)
 -- ROW_COUNT() diz quantas linhas o UPDATE alterou: 0 quer dizer que a consulta
 -- não estava no estado certo. P4, P5 e P8 usam a mesma verificação.
---   CALL sp_reagendar_consulta(23, '2027-01-06', '11:30');
+--   CALL sp_reagendar_consulta(10,23, '2027-01-06', '11:30');
 -- p_data seria a nova data(dia mes e ano) e p_hora a nova hora da consulta.
+-- Temos tambem que dar o ID rececionista que reagendou a consulta
 -- -----------------------------------------------------------------------------
 CREATE PROCEDURE sp_reagendar_consulta (
-  IN p_id_consulta INT, IN p_data DATE, IN p_hora TIME)
+  IN p_id_rececionista INT, IN p_id_consulta INT, IN p_data DATE, IN p_hora TIME)
 BEGIN
+  DECLARE v_id_vet INT;
+  DECLARE v_id_animal INT;
 
   -- Vamos buscar o id do veterinário da consulta que queremos reagendar
-  DECLARE v_id_vet INT;
   SELECT c.id_veterinario INTO v_id_vet 
+  FROM Consultas AS c
+  WHERE c.id_consulta = p_id_consulta;
+  -- Vamos buscar o id do animal da consulta que queremos reagendar
+  SELECT c.id_animal INTO v_id_animal 
   FROM Consultas AS c
   WHERE c.id_consulta = p_id_consulta;
 
   -- Verificar se o reagendamento é válido 
-  IF NOT fn_agendamento_valido(v_id_vet, p_data, p_hora) THEN
+  IF NOT fn_agendamento_valido(v_id_animal, v_id_vet, p_data, p_hora) THEN
       SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'O reagendamento não é válido.';
   END IF;
 
 
   UPDATE Consultas AS c
-     SET c.dia_consulta = p_data, c.hora_inicio = p_hora , c.data_marcacao = CURDATE()
+     SET c.dia_consulta = p_data, c.hora_inicio = p_hora , c.data_marcacao = CURDATE() , c.id_rececionista = p_id_rececionista
    WHERE c.id_consulta = p_id_consulta AND c.estado = 'agendada';
 
   IF ROW_COUNT() = 0 THEN
@@ -383,24 +409,21 @@ BEGIN
 END $$
 
 
---------------------------------------------------------------------------------
+
+-- ------------------------------------------------------------------------------
 -- P6.1 Atualizar o preço total da consulta com o preço total da receita
 -- Este procedimento serve como auxiliar ao P6 para atualizar o preço de uma consulta , 
 -- depois de ter sido passado uma receita.
 -- -----------------------------------------------------------------------------
 CREATE PROCEDURE sp_atualizar_preco_consulta (IN p_id_consulta INT, IN p_id_receita INT)
 BEGIN
-  DECLARE v_preco_total DECIMAL(10,2);
-
-  -- Coloca em v_preco_total o preço total da receita, que é a soma do preço unitário de cada medicamento 
+  -- Coloca em v_preco_medicamentos o preço total da receita, que é a soma do preço unitário de cada medicamento 
   -- vezes a quantidade prescrita
-  SELECT SUM(quantidade * preco_unitario) INTO v_preco_total
-    FROM Prescricoes AS p
-   WHERE p.id_receita = p_id_receita;
+  DECLARE v_preco_medicamentos DECIMAL(10,2) DEFAULT fn_get_preco_medicamentos(p_id_receita);
 
   -- Atualiza o valor total da consulta, somando-lhe o preço total da receita ao valor total atual da consulta
   UPDATE Consultas as C
-     SET c.preco_consulta = c.preco_consulta + v_preco_total
+     SET c.preco_consulta = c.preco_consulta + v_preco_medicamentos
    WHERE c.id_consulta = p_id_consulta;
 
    IF(ROW_COUNT() = 0) THEN
@@ -428,6 +451,7 @@ BEGIN
   DECLARE v_encontrados INT;
   DECLARE v_em_falta    VARCHAR(60);
   DECLARE v_mensagem    VARCHAR(128);
+  DECLARE v_id_receita INT;
 
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
   BEGIN
@@ -447,7 +471,7 @@ BEGIN
 		SIGNAL SQLSTATE '45000'
 			SET MESSAGE_TEXT = 'Só se pode passar receita numa consulta realizada e por pagar.';
 	END IF;
-  --Verifica se já existe receita para a consulta (RC11). Se sim, não se pode passar outra.
+  -- Verifica se já existe receita para a consulta (RC11). Se sim, não se pode passar outra.
   SELECT COUNT(*) INTO v_receitados
     FROM Receitas AS r
    WHERE r.id_consulta = p_id_consulta;
@@ -476,8 +500,8 @@ BEGIN
 
   INSERT INTO Receitas (id_consulta)
   VALUES (p_id_consulta);
-  --Vai buscar o ultimo ID inserido para usar na tabela Prescricoes
-  DECLARE v_id_receita INT DEFAULT LAST_INSERT_ID();
+  -- Vai buscar o ultimo ID inserido para usar na tabela Prescricoes
+  SET v_id_receita = LAST_INSERT_ID();
 
   -- RD14: o preço unitário é o do medicamento neste dia.
   INSERT INTO Prescricoes (id_receita, id_medicamento, quantidade, dose, frequencia,
@@ -541,7 +565,7 @@ BEGIN
          c.metodo_pagamento = p_metodo
    WHERE c.id_consulta = p_id_consulta AND c.estado = 'realizada';
 
-  --Row count verifica o número de colunas afetadas pela instrução anterior
+  -- Row count verifica o número de colunas afetadas pela instrução anterior
   IF ROW_COUNT() = 0 THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'Só se pode pagar uma consulta realizada e ainda por pagar.';
