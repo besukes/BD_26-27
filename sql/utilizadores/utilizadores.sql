@@ -21,7 +21,6 @@ GRANT SELECT ON VetCare.* TO direcao;
 GRANT INSERT, UPDATE ON VetCare.Funcionarios           TO direcao;
 GRANT INSERT, UPDATE ON VetCare.Telefones_Funcionarios TO direcao;
 GRANT INSERT, UPDATE ON VetCare.Veterinarios           TO direcao;
-GRANT INSERT, UPDATE ON VetCare.Rececionistas          TO direcao;
 GRANT INSERT, UPDATE ON VetCare.Especialidades         TO direcao;
 GRANT EXECUTE ON PROCEDURE VetCare.sp_faturacao_periodo TO direcao;
 GRANT EXECUTE ON FUNCTION  VetCare.fn_valor_consulta    TO direcao;
@@ -39,7 +38,7 @@ GRANT SELECT ON VetCare.Receitas           TO veterinario;
 GRANT SELECT ON VetCare.Prescricoes        TO veterinario;
 GRANT SELECT (id_funcionario, nome, email, funcao) ON VetCare.Funcionarios TO veterinario;
 GRANT SELECT (id_consulta, dia_consulta, hora_inicio, motivo, estado, preco_consulta,
-              peso_animal, relatorio, data_marcacao, id_animal, id_vet, id_rececionista)
+              peso_animal, relatorio, data_marcacao, id_animal, id_veterinario, id_rececionista)
    ON VetCare.Consultas TO veterinario;
 GRANT SELECT ON VetCare.vw_ficha_animal       TO veterinario;
 GRANT SELECT ON VetCare.vw_veterinarios       TO veterinario;
@@ -59,7 +58,6 @@ GRANT SELECT ON VetCare.Receitas       TO rececionista;
 GRANT SELECT ON VetCare.Prescricoes    TO rececionista;
 GRANT SELECT ON VetCare.Medicamentos   TO rececionista;
 GRANT SELECT ON VetCare.Veterinarios   TO rececionista;
-GRANT SELECT ON VetCare.Rececionistas  TO rececionista;
 GRANT SELECT ON VetCare.Especialidades TO rececionista;
 GRANT SELECT (id_funcionario, nome, email, funcao) ON VetCare.Funcionarios TO rececionista;
 GRANT SELECT ON VetCare.vw_ficha_animal        TO rececionista;
@@ -78,9 +76,9 @@ GRANT EXECUTE ON FUNCTION  VetCare.fn_valor_consulta     TO rececionista;
 GRANT EXECUTE ON FUNCTION  VetCare.fn_divida_cliente     TO rececionista;
 GRANT EXECUTE ON FUNCTION  VetCare.fn_veterinario_livre  TO rececionista;
 
--
+
 GRANT SELECT, INSERT ON VetCare.Medicamentos TO armazem;
-GRANT UPDATE (nome, principio_ativo, forma, preco, stock_minimo_aceite)
+GRANT UPDATE (nome_comercial, principio_ativo, forma, preco_atual, stock_minimo_aceite)
    ON VetCare.Medicamentos TO armazem;
 GRANT SELECT (id_receita, id_medicamento, quantidade, preco_unitario)
    ON VetCare.Prescricoes TO armazem;
