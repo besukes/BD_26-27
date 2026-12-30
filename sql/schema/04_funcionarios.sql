@@ -18,8 +18,8 @@ CREATE TABLE IF NOT EXISTS Funcionarios (
 ) ENGINE = InnoDB;
 
 CREATE TABLE IF NOT EXISTS Telefones_Funcionarios (
-  id_funcionario  INT          NOT NULL,
-  telefone        VARCHAR(15)  NOT NULL,
+  id_funcionario    INT             NOT NULL,
+  telefone          VARCHAR(15)     NOT NULL,
   PRIMARY KEY (id_funcionario, telefone),
   CONSTRAINT fk_telfunc_funcionario FOREIGN KEY (id_funcionario)
     REFERENCES Funcionarios (id_funcionario) ON DELETE CASCADE
