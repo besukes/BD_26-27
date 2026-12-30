@@ -18,8 +18,8 @@ CREATE TABLE IF NOT EXISTS Clientes (
 
 -- RD02: atributo multivalor telefone (1,n).
 CREATE TABLE IF NOT EXISTS Telefones_Clientes (
-  nif_cliente  CHAR(9)      NOT NULL,
-  telefone    VARCHAR(15)  NOT NULL,
+  nif_cliente   CHAR(9)       NOT NULL,
+  telefone      VARCHAR(15)   NOT NULL,
   PRIMARY KEY (nif_cliente,telefone),
   CONSTRAINT fk_telcli_cliente FOREIGN KEY (nif_cliente)
     REFERENCES Clientes (nif) ON DELETE CASCADE
