@@ -68,6 +68,15 @@ VALUES (@d, '17:00', 'Teste', 1, 3, 5, CURDATE(), 1.00);
 CALL t_igual('Preço escrito à mão é ignorado', (SELECT preco_consulta FROM Consultas WHERE id_consulta = LAST_INSERT_ID()), '45.00');
 
 SET @antes = (SELECT SUM(valor_total) FROM vw_valor_consulta);
+SET @preco_2 = (SELECT preco 
+                FROM Veterinarios JOIN Especialidades 
+                      ON Veterinarios.id_especialidade = Especialidades.id_especialidade 
+                WHERE Veterinarios.id_funcionario = 2);
+SET @preco_4 = (SELECT preco 
+                FROM Veterinarios JOIN Especialidades 
+                      ON Veterinarios.id_especialidade = Especialidades.id_especialidade 
+                WHERE Veterinarios.id_funcionario = 4);
+
 UPDATE Especialidades SET preco = preco + 10;
 CALL t_igual('Subir o preço não muda consultas antigas', (SELECT SUM(valor_total) FROM vw_valor_consulta), @antes);
 CALL t_igual('Subir o preço não muda consultas agendadas', (SELECT preco_consulta FROM Consultas WHERE id_consulta = @c), '45.00');
@@ -82,21 +91,21 @@ CALL t_erro('Veterinário que não existe',
 
 -- Marcações ------------------------------------------------------------------
 CALL t_erro('Veterinário ocupado',
-  CONCAT(@ins, '''09:00'', ''Teste'', 2, 4, 5, CURDATE())'), 'veterinário já tem');
+  CONCAT(@ins, '''09:00'', ''Teste'', 2, 4, 5, CURDATE(), @preco_4)'), 'veterinário já tem');
 CALL t_erro('Animal ocupado',
-  CONCAT(@ins, '''09:00'', ''Teste'', 1, 2, 5, CURDATE())'), 'animal já tem');
+  CONCAT(@ins, '''09:00'', ''Teste'', 1, 2, 5, CURDATE(),@preco_2)'), 'animal já tem');
 CALL t_erro('Marcada por um veterinário',
-  CONCAT(@ins, '''10:00'', ''Teste'', 2, 2, 1, CURDATE())'), 'rececionista');
+  CONCAT(@ins, '''10:00'', ''Teste'', 2, 2, 1, CURDATE(), @preco_2)'), 'rececionista');
 CALL t_erro('Marcada pelo armazém',
-  CONCAT(@ins, '''10:00'', ''Teste'', 2, 2, 8, CURDATE())'), 'rececionista');
+  CONCAT(@ins, '''10:00'', ''Teste'', 2, 2, 8, CURDATE(), @preco_2)'), 'rececionista');
 CALL t_erro('Trocar para quem não é rececionista',
   'UPDATE Consultas SET id_rececionista = 8 WHERE id_consulta = @c', 'rececionista');
 CALL t_erro('Consulta nova já paga',
-  'INSERT INTO Consultas (dia_consulta, hora_inicio, motivo, estado, peso, relatorio, id_animal, id_veterinario, id_rececionista, data_marcacao, valor_pago, data_pagamento, metodo_pagamento) VALUES (@d, ''12:00'', ''Teste'', ''paga'', 1, ''x'', 2, 2, 5, CURDATE(), 30, CURDATE(), ''mbway'')',
+  'INSERT INTO Consultas (dia_consulta, hora_inicio, motivo, estado, peso, relatorio, id_animal, id_veterinario, id_rececionista, data_marcacao, data_pagamento, metodo_pagamento) VALUES (@d, ''12:00'', ''Teste'', ''paga'', 1, ''x'', 2, 2, 5, CURDATE(), CURDATE(), ''mbway'')',
   'estado agendada');
 
-INSERT INTO Consultas (dia_consulta, hora_inicio, motivo, id_animal, id_veterinario, id_rececionista, data_marcacao)
-VALUES (@d, '09:30', 'Teste', 2, 4, 6, CURDATE());
+INSERT INTO Consultas (dia_consulta, hora_inicio, motivo, id_animal, id_veterinario, id_rececionista, data_marcacao , preco_consulta)
+VALUES (@d, '09:30', 'Teste', 2, 4, 6, CURDATE(), @preco_4);
 SET @c2 = LAST_INSERT_ID();
 CALL t_erro('Reagendar para hora ocupada',
   'UPDATE Consultas SET hora_inicio = ''09:00'' WHERE id_consulta = @c2', 'veterinário já tem');
@@ -115,10 +124,10 @@ CALL t_erro('Reativar a cancelada com o horário já ocupado',
   'UPDATE Consultas SET estado = ''agendada'' WHERE id_consulta = @c', 'veterinário já tem');
 UPDATE Consultas SET motivo = 'x' WHERE id_consulta = @c;
 CALL t_igual('Cancelamento registado uma só vez',
-  (SELECT COUNT(*) FROM Auditoria WHERE tabela = 'Consulta' AND operacao = 'cancelamento' AND id_registo = @c), '1');
+  (SELECT COUNT(*) FROM Auditorias WHERE tabela = 'Consulta' AND operacao = 'cancelamento' AND id_registo = @c), '1');
 UPDATE Consultas SET estado = 'cancelada' WHERE id_consulta = @c2;
 CALL t_igual('O motivo não passa para o cancelamento seguinte',
-  (SELECT COUNT(*) FROM Auditoria WHERE id_registo = @c2 AND operacao = 'cancelamento' AND detalhe IS NULL), '1');
+  (SELECT COUNT(*) FROM Auditorias WHERE id_registo = @c2 AND operacao = 'cancelamento' AND detalhe IS NULL), '1');
 
 -- Pagamento ------------------------------------------------------------------
 UPDATE Consultas co JOIN vw_valor_consulta vc ON vc.id_consulta = co.id_consulta
@@ -126,15 +135,15 @@ UPDATE Consultas co JOIN vw_valor_consulta vc ON vc.id_consulta = co.id_consulta
        co.data_pagamento = CURDATE(), co.metodo_pagamento = 'mbway'
  WHERE co.id_consulta = 17;
 CALL t_igual('Pagamento na auditoria',
-  (SELECT detalhe FROM Auditoria WHERE id_registo = 17 AND operacao = 'pagamento'), 'Pagamento de 120.90 (mbway)');
+  (SELECT detalhe FROM Auditorias WHERE id_registo = 17 AND operacao = 'pagamento'), 'Pagamento de 120.90 (mbway)');
 UPDATE Consultas SET metodo_pagamento = 'numerario' WHERE id_consulta = 17;
 CALL t_igual('Alteração de um pagamento na auditoria',
-  (SELECT detalhe LIKE 'Pagamento alterado: 120.90 (mbway%numerario%' FROM Auditoria
+  (SELECT detalhe LIKE 'Pagamento alterado: 120.90 (mbway%numerario%' FROM Auditorias
     WHERE id_registo = 17 AND operacao = 'pagamento' ORDER BY id_auditoria DESC LIMIT 1), '1');
 UPDATE Consultas SET estado = 'realizada', valor_pago = NULL, data_pagamento = NULL, metodo_pagamento = NULL
  WHERE id_consulta = 17;
 CALL t_igual('Anulação de um pagamento na auditoria',
-  (SELECT detalhe FROM Auditoria WHERE id_registo = 17 AND operacao = 'pagamento' ORDER BY id_auditoria DESC LIMIT 1),
+  (SELECT detalhe FROM Auditorias WHERE id_registo = 17 AND operacao = 'pagamento' ORDER BY id_auditoria DESC LIMIT 1),
   'Pagamento anulado: 120.90 (numerario)');
 
 -- Stock ----------------------------------------------------------------------

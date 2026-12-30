@@ -123,7 +123,7 @@ AFTER UPDATE ON Consultas FOR EACH ROW
 BEGIN
   IF NEW.estado = 'cancelada' AND OLD.estado <> 'cancelada' THEN
     INSERT INTO Auditorias (tabela, id_registo, operacao, detalhe, utilizador)
-    VALUES ('Consulta', NEW.id_consulta, 'cancelamento',
+    VALUES ('Consultas', NEW.id_consulta, 'cancelamento',
             LEFT(@motivo_cancelamento, 255), USER());
     SET @motivo_cancelamento = NULL;
   END IF;
@@ -131,7 +131,7 @@ BEGIN
   IF NOT (NEW.data_pagamento   <=> OLD.data_pagamento
           AND NEW.metodo_pagamento <=> OLD.metodo_pagamento) THEN
     INSERT INTO Auditorias (tabela, id_registo, operacao, detalhe, utilizador)
-    VALUES ('Consulta', NEW.id_consulta, 'pagamento',
+    VALUES ('Consultas', NEW.id_consulta, 'pagamento',
             CONCAT('Pagamento de: ',OLD.preco_consulta, 'através de ', OLD.metodo_pagamento),
             USER()
             );
@@ -146,7 +146,7 @@ AFTER UPDATE ON Medicamentos FOR EACH ROW
 BEGIN
   IF NEW.stock <> OLD.stock THEN
     INSERT INTO Auditorias (tabela, id_registo, operacao, detalhe, utilizador)
-    VALUES ('Medicamento', NEW.id_medicamento, 'stock',
+    VALUES ('Medicamentos', NEW.id_medicamento, 'stock',
             CONCAT(IF(NEW.stock > OLD.stock, 'Entrada de ', 'Saída de '),
                    ABS(NEW.stock - OLD.stock), ' unidade(s): stock de ',
                    OLD.stock, ' para ', NEW.stock),
