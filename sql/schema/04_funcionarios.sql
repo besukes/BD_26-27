@@ -4,10 +4,10 @@
 USE VetCare;
 
 -- RD06: funcionário (veterinário, rececionista ou responsável de armazém).
-CREATE TABLE IF NOT EXISTS Funcionario (
+CREATE TABLE IF NOT EXISTS Funcionarios (
   id_funcionario  INT          NOT NULL AUTO_INCREMENT,
   nif             CHAR(9)      NOT NULL,
-  nome            VARCHAR(75)  NOT NULL,
+  nome            VARCHAR(45)  NOT NULL,
   email           VARCHAR(100) NOT NULL,
   data_admissao   DATE         NOT NULL,
   funcao          ENUM('veterinario','rececionista','armazem') NOT NULL,
@@ -17,10 +17,10 @@ CREATE TABLE IF NOT EXISTS Funcionario (
   CONSTRAINT ck_funcionario_nif CHECK (nif REGEXP '^[0-9]{9}$')
 ) ENGINE = InnoDB;
 
-CREATE TABLE IF NOT EXISTS TelefoneFuncionario (
-  id_funcionario  INT          NOT NULL,
-  telefone        VARCHAR(15)  NOT NULL,
+CREATE TABLE IF NOT EXISTS Telefones_Funcionarios (
+  id_funcionario    INT             NOT NULL,
+  telefone          VARCHAR(15)     NOT NULL,
   PRIMARY KEY (id_funcionario, telefone),
   CONSTRAINT fk_telfunc_funcionario FOREIGN KEY (id_funcionario)
-    REFERENCES Funcionario (id_funcionario) ON DELETE CASCADE
+    REFERENCES Funcionarios (id_funcionario) ON DELETE CASCADE
 ) ENGINE = InnoDB;

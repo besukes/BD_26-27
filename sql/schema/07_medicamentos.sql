@@ -4,7 +4,7 @@
 USE VetCare;
 
 -- RD15: medicamento. Stock nunca negativo, preços > 0 (RC09).
-CREATE TABLE IF NOT EXISTS Medicamento (
+CREATE TABLE IF NOT EXISTS Medicamentos (
   id_medicamento      INT           NOT NULL AUTO_INCREMENT,
   nome_comercial      VARCHAR(60)   NOT NULL,
   principio_ativo     VARCHAR(60)   NOT NULL,

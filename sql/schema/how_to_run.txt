@@ -1,8 +1,13 @@
-cd sql/schema
-mysql -u **NOME** -p < run_all.sql
+Para rodar a database:
+>cd sql/schema
+>mysql -u **NOME** -p < run_all.sql
 
+Onde..
 **NOME** nome que usam para aceder à voss BD , no meu caso é besukes
 Recomendo criarem um ficheiro com o vosso comando específico e porem no gitignore
+
+Para rodar os testes e interrogacoes pode usar:
+>sql/testes/testar.sh --login-path=vetcare
 
 Notas:
 - O comando tem de correr dentro de sql/schema, porque o SOURCE do run_all.sql procura
