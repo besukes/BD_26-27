@@ -75,16 +75,16 @@ CREATE FUNCTION fn_get_tempo_consulta (p_id_veterinario INT)
 RETURNS TIME
 READS SQL DATA
 BEGIN
-  DECLARE v_vet_especialidade ENUM('clinico geral','dermatologia','ortopedia');
+  DECLARE v_vet_especialidade ENUM('geral','dermatologia','ortopedia');
   DECLARE v_tempo_consulta TIME;
   
   SELECT e.designacao INTO v_vet_especialidade
     FROM Veterinarios AS v
     JOIN Especialidades AS e ON 
     v.id_especialidade = e.id_especialidade
-   WHERE v.id_veterinario = p_id_veterinario;
+   WHERE v.id_funcionario = p_id_veterinario;
 
-  IF(v_vet_especialidade = 'clinico geral') THEN
+  IF(v_vet_especialidade = 'geral') THEN
     SET v_tempo_consulta = '00:20:00';
   ELSEIF(v_vet_especialidade = 'dermatologia') THEN
     SET v_tempo_consulta = '00:30:00';
@@ -103,13 +103,10 @@ END $$
 --   SELECT veterinario FROM vw_veterinarios
 --    WHERE fn_veterinario_livre(id_veterinario, '2027-01-05', '10:00');
 -- -----------------------------------------------------------------------------
-CREATE FUNCTION fn_veterinario_livre (p_id_veterinario INT, p_data DATE, p_hora TIME)
+CREATE FUNCTION fn_veterinario_livre (p_id_veterinario INT, p_data DATE, p_hora TIME , tempo_consulta TIME)
 RETURNS BOOLEAN
 READS SQL DATA
 BEGIN
-  DECLARE v_tempo_consulta TIME;
-  SET v_tempo_consulta = fn_get_tempo_consulta(p_id_veterinario);
-
   -- O veterinario está livre se não existir nenhuma consulta não cancelada desse mesmo veterinario
   -- tal que a duração da consulta coincida com a hora de inicio da nova consulta. 
   -- Ou seja, se a hora de inicio da nova consulta for maior que a hora de inicio da consulta existente 
@@ -122,13 +119,13 @@ BEGIN
           AND (
               -- Verifica se a duração da consulta existente coincide com a hora de inicio da nova consulta
               (p_hora >= c.hora_inicio 
-                AND p_hora < ADDTIME(c.hora_inicio, v_tempo_consulta)
+                AND p_hora < ADDTIME(c.hora_inicio, tempo_consulta)
               ) 
               -- Verifica se a hora de inicio de uma existente consulta coincide com a duração que esta consulta teria
               -- Damos um desconto de 10 minutos , assim podem haver tempos de espera mas haverá mais consultas
               OR 
               (p_hora < c.hora_inicio 
-                AND ADDTIME(p_hora, SUBTIME(v_tempo_consulta,'00:10:00')) > c.hora_inicio
+                AND ADDTIME(p_hora, SUBTIME(tempo_consulta,'00:10:00')) > c.hora_inicio
               )
           )
         )
@@ -141,12 +138,10 @@ END $$
 -- F5. O animal está livre nesse dia e hora?            
 -- Devolve 1 (livre) ou 0 (ocupado).
 -- -----------------------------------------------------------------------------
-CREATE FUNCTION fn_animal_livre (p_id_veterinario INT , p_animal INT, p_data DATE, p_hora TIME)
+CREATE FUNCTION fn_animal_livre (p_animal INT, p_data DATE, p_hora TIME , tempo_consulta TIME)
 RETURNS BOOLEAN
 READS SQL DATA
 BEGIN
-  DECLARE v_tempo_consulta TIME DEFAULT fn_get_tempo_consulta(p_id_veterinario);
-
   -- O animal está livre se não existir nenhuma consulta não cancelada desse mesmo animal
   -- tal que a duração da consulta coincida com a hora de inicio da nova consulta. 
   -- Ou seja, se a hora de inicio da nova consulta for maior que a hora de inicio da consulta existente 
@@ -159,13 +154,13 @@ BEGIN
           AND (
               -- Verifica se a duração da consulta existente coincide com a hora de inicio da nova consulta
               (p_hora >= c.hora_inicio 
-                AND p_hora < ADDTIME(c.hora_inicio, v_tempo_consulta)
+                AND p_hora < ADDTIME(c.hora_inicio, tempo_consulta)
               ) 
               -- Verifica se a hora de inicio de uma existente consulta coincide com a duração que esta consulta teria
               -- Damos um desconto de 10 minutos , assim podem haver tempos de espera mas haverá mais consultas
               OR 
               (p_hora < c.hora_inicio 
-                AND ADDTIME(p_hora, SUBTIME(v_tempo_consulta,'00:10:00')) > c.hora_inicio
+                AND ADDTIME(p_hora, SUBTIME(tempo_consulta,'00:10:00')) > c.hora_inicio
               )
           )
         )
@@ -197,6 +192,7 @@ CREATE FUNCTION fn_agendamento_valido(p_id_animal INT, p_id_veterinario INT, p_d
 RETURNS BOOLEAN
 NO SQL
 BEGIN
+  DECLARE v_tempo_consulta TIME DEFAULT fn_get_tempo_consulta(p_id_veterinario);
   -- Verificamos primeiro se a data e hora em que queremos agendar é válida
   IF (NOT fn_data_agendamento_valida(p_data, p_hora)) THEN
     SIGNAL SQLSTATE '45000' 
@@ -204,12 +200,12 @@ BEGIN
     RETURN FALSE;
   END IF;
   -- Verificamos se o veterinário está livre nesse dia e hora
-  IF (NOT fn_veterinario_livre(p_id_veterinario, p_data, p_hora)) THEN
+  IF (NOT fn_veterinario_livre(p_id_veterinario, p_data, p_hora,v_tempo_consulta)) THEN
     SIGNAL SQLSTATE '45000' 
     SET MESSAGE_TEXT = 'O veterinário não está livre nesse dia e hora.';
     RETURN FALSE;
   END IF;
-  IF(NOT fn_animal_livre(p_id_animal, p_data, p_hora)) THEN
+  IF(NOT fn_animal_livre(p_id_animal, p_data, p_hora,v_tempo_consulta)) THEN
     SIGNAL SQLSTATE '45000' 
     SET MESSAGE_TEXT = 'O animal já possui uma consulta marcada que coincide com o horário deste agendamento.';
     RETURN FALSE;
@@ -321,7 +317,7 @@ BEGIN
   FROM Veterinarios AS v
   JOIN Especialidades AS e
     ON e.id_especialidade = v.id_especialidade
-  WHERE v.id_veterinario = p_id_veterinario;
+  WHERE v.id_funcionario = p_id_veterinario;
 
   -- Inserimos os valores todos na nova consulta
   INSERT INTO Consultas (dia_consulta, hora_inicio , motivo, id_animal, id_veterinario,

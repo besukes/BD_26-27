@@ -25,7 +25,7 @@ USE VetCare;
 -- por um dia ou período. Com (estado, data) o MySQL lê só o intervalo pedido
 -- em vez de percorrer as ~7 500 consultas de cada ano.
 CREATE INDEX idx_consulta_estado_data
-    ON Consulta (estado, data);
+    ON Consultas (estado, dia_consulta);
 
 -- I2. Agenda de cada veterinário                     (RM02/RC10, RM14, RM18, RM19)
 -- Verificar se o veterinário está livre num dia e hora (antes de agendar) e
@@ -33,7 +33,7 @@ CREATE INDEX idx_consulta_estado_data
 -- igualdade em id_veterinario seguida de data e hora. Substitui o índice
 -- automático da FK fk_consulta_veterinario.
 CREATE INDEX idx_consulta_vet_data_hora
-    ON Consulta (id_veterinario, data, hora);
+    ON Consultas (id_veterinario, dia_consulta, hora_inicio);
 
 -- I3. Histórico de cada animal                       (RM07, RM15, RM16, RM19)
 -- O histórico clínico é pedido por animal e ordenado por data e hora; o
@@ -41,24 +41,24 @@ CREATE INDEX idx_consulta_vet_data_hora
 -- os NOT EXISTS por animal de RM16 e RM19 e o MAX(data) de RM15.
 -- Substitui o índice automático da FK fk_consulta_animal.
 CREATE INDEX idx_consulta_animal_data_hora
-    ON Consulta (id_animal, data, hora);
+    ON Consultas (id_animal, dia_consulta, hora_inicio);
 
 -- I4. Pesquisa de animais pelo nome                  (RM03)
 -- A receção procura muitas vezes só pelo nome ("Bol..."). LIKE 'texto%'
 -- (sem % no início) consegue usar um índice B-tree.
 CREATE INDEX idx_animal_nome
-    ON Animal (nome);
+    ON Animais (nome);
 
 -- I5. Pesquisa de clientes pelo nome                 (RM01)
 CREATE INDEX idx_cliente_nome
-    ON Cliente (nome);
+    ON Clientes (nome);
 
 -- I6. Códigos postais por localidade                 (RM18)
 -- RM18 parte da localidade para chegar aos clientes; sem índice seria uma
 -- leitura completa de CodigoPostal (que, com a base de dados dos CTT, pode
 -- ter milhares de linhas).
 CREATE INDEX idx_codpostal_localidade
-    ON CodigoPostal (localidade);
+    ON CodigosPostais (localidade);
 
 -- I7. Registo de auditoria por registo e operação    (RM20, RC17)
 -- A auditoria só cresce (nunca se apaga nada). A vista de cancelamentos
@@ -66,7 +66,7 @@ CREATE INDEX idx_codpostal_localidade
 -- igualdade em (tabela, operacao, id_registo) e MAX(data_hora), que o índice
 -- resolve lendo uma só entrada.
 CREATE INDEX idx_auditoria_registo
-    ON Auditoria (tabela, operacao, id_registo, data_hora);
+    ON Auditorias (tabela, operacao, id_registo, data_hora);
 
 -- -----------------------------------------------------------------------------
 -- Verificação: índices criados por tabela.

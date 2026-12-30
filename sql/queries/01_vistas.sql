@@ -99,8 +99,10 @@ SELECT co.id_consulta,
        e.id_especialidade,
        e.designacao                                                         AS especialidade,
        co.preco_consulta,
-       Vetcare.Functions.fn_get_preco_medicamentos(r.id_receita)            AS custo_medicamentos,
-       co.preco_consulta + custo_medicamentos                               AS valor_total,
+       COALESCE((SELECT SUM(p.quantidade * p.preco_unitario)FROM Prescricoes AS p
+                WHERE p.id_receita = r.id_receita), 0.00)                           AS custo_medicamentos,
+       co.preco_consulta + COALESCE((SELECT SUM(p.quantidade * p.preco_unitario) FROM Prescricoes AS p
+                WHERE p.id_receita = r.id_receita), 0.00)                           AS valor_total,
        co.data_pagamento,
        co.metodo_pagamento
   FROM Consultas AS co
@@ -109,7 +111,7 @@ SELECT co.id_consulta,
   LEFT JOIN Receitas AS r   ON r.id_consulta      = co.id_consulta
  WHERE co.estado IN ('realizada', 'paga')
  GROUP BY co.id_consulta, co.dia_consulta, co.estado, co.id_animal, co.id_veterinario,
-          e.id_especialidade, e.designacao, co.preco,
+          e.id_especialidade, e.designacao, co.preco_consulta,
           co.data_pagamento, co.metodo_pagamento;
 
 -- -----------------------------------------------------------------------------
@@ -118,9 +120,8 @@ SELECT co.id_consulta,
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE VIEW vw_consultas_por_pagar AS
 SELECT vc.id_consulta,
-       vc.data,
-       DATEDIFF(CURDATE(), vc.data) AS dias_em_divida,
-       c.id_cliente,
+       vc.dia_consulta,
+       DATEDIFF(CURDATE(), vc.dia_consulta) AS dias_em_divida,
        c.nome                AS cliente,
        c.nif                 AS nif_cliente,
        a.nome                AS animal,
@@ -129,7 +130,7 @@ SELECT vc.id_consulta,
        vc.valor_total        AS valor_em_divida
   FROM vw_valor_consulta AS vc
   JOIN Animais AS a       ON a.id_animal      = vc.id_animal
-  JOIN Clientes AS c      ON c.id_cliente     = a.id_cliente
+  JOIN Clientes AS c      ON c.nif     = a.nif_dono
   JOIN Funcionarios AS f  ON f.id_funcionario = vc.id_veterinario
  WHERE vc.estado = 'realizada';
 
@@ -144,26 +145,27 @@ CREATE OR REPLACE VIEW vw_historico_clinico AS
 SELECT co.id_animal,
        a.nome               AS animal,
        co.id_consulta,
-       co.data,
-       co.hora,
+       co.dia_consulta,
+       co.hora_inicio       AS hora_consulta,
        f.nome               AS veterinario,
        e.designacao         AS especialidade,
        co.motivo,
-       co.peso,
+       co.peso_animal,
        co.relatorio,
        m.nome_comercial     AS medicamento,
        m.principio_ativo,
-       r.quantidade,
-       r.dose,
-       r.frequencia,
-       r.duracao_dias
+       p.quantidade,
+       p.dose,
+       p.frequencia,
+       p.duracao
   FROM Consultas AS co
   JOIN Animais AS a          ON a.id_animal        = co.id_animal
   JOIN Veterinarios AS v     ON v.id_funcionario   = co.id_veterinario
   JOIN Funcionarios AS f     ON f.id_funcionario   = v.id_funcionario
   JOIN Especialidades AS e   ON e.id_especialidade = v.id_especialidade
   LEFT JOIN Receitas AS r    ON r.id_consulta      = co.id_consulta
-  LEFT JOIN Medicamentos AS m ON m.id_medicamento  = r.id_medicamento
+  LEFT JOIN Prescricoes AS p ON p.id_receita       = r.id_receita
+  LEFT JOIN Medicamentos AS m ON m.id_medicamento  = p.id_medicamento
  WHERE co.estado IN ('realizada', 'paga');
 
 -- -----------------------------------------------------------------------------
@@ -190,34 +192,34 @@ SELECT m.id_medicamento,
 -- medicamento e as quantidades.
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE VIEW vw_medicamentos_receitados AS
-SELECT co.data,
+SELECT co.dia_consulta,
        r.id_consulta,
        m.id_medicamento,
        m.nome_comercial,
        m.forma_farmaceutica,
-       r.quantidade,
-       r.preco_unitario,
-       r.quantidade * r.preco_unitario AS valor
+       p.quantidade,
+       p.preco_unitario,
+       p.quantidade * p.preco_unitario AS valor
   FROM Receitas AS r
+  JOIN Prescricoes AS p ON p.id_receita      = r.id_receita
   JOIN Consultas AS co    ON co.id_consulta    = r.id_consulta
-  JOIN Medicamentos AS m  ON m.id_medicamento  = r.id_medicamento;
+  JOIN Medicamentos AS m  ON m.id_medicamento  = p.id_medicamento;
 
 -- -----------------------------------------------------------------------------
 -- V9. Atividade e faturação por consulta, para a direção    (RM14)
--- Uma linha por consulta realizada ou paga, com veterinário, especialidade e
--- valor. O período é filtrado na interrogação (as vistas não têm parâmetros).
+-- Uma linha por consulta realizada ou paga, com veterinário e especialidade 
+-- O período é filtrado na interrogação (as vistas não têm parâmetros).
 -- "Faturado" = valor da consulta (pago ou ainda por pagar).
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE VIEW vw_faturacao AS
 SELECT vc.id_consulta,
-       vc.data,
+       vc.dia_consulta,
        vc.estado,
        vc.id_veterinario,
        f.nome              AS veterinario,
        vc.id_especialidade,
        vc.especialidade,
-       vc.valor_total,
-       COALESCE(vc.valor_pago, 0) AS valor_recebido
+       vc.valor_total
   FROM vw_valor_consulta AS vc
   JOIN Funcionarios AS f ON f.id_funcionario = vc.id_veterinario;
 
@@ -229,24 +231,24 @@ SELECT vc.id_consulta,
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE VIEW vw_consultas_canceladas AS
 SELECT co.id_consulta,
-       co.data            AS data_consulta,
-       co.hora,
-       a.nome             AS animal,
-       f.nome             AS veterinario,
+       co.dia_consulta            AS data_consulta,
+       co.hora_inicio             AS hora_consulta,
+       a.nome                     AS animal,
+       f.nome                     AS veterinario,
        co.motivo,
-       au.utilizador      AS cancelada_por,
-       au.data_hora       AS data_cancelamento,
-       au.detalhe         AS motivo_cancelamento
+       au.utilizador              AS cancelada_por,
+       au.data_hora               AS data_cancelamento,
+       au.detalhe                 AS motivo_cancelamento
   FROM Consultas AS co
   JOIN Animais AS a       ON a.id_animal      = co.id_animal
   JOIN Funcionarios AS f  ON f.id_funcionario = co.id_veterinario
   LEFT JOIN Auditorias AS au
-         ON au.tabela = 'Consulta'
+         ON au.tabela = 'Consultas'
         AND au.operacao = 'cancelamento'
         AND au.id_registo = co.id_consulta
         AND au.data_hora = (SELECT MAX(a2.data_hora)
-                              FROM Auditoria a2
-                             WHERE a2.tabela = 'Consulta'
+                              FROM Auditorias AS a2
+                             WHERE a2.tabela = 'Consultas'
                                AND a2.operacao = 'cancelamento'
                                AND a2.id_registo = co.id_consulta)
  WHERE co.estado = 'cancelada';
