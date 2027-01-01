@@ -14,7 +14,6 @@ DROP TRIGGER   IF EXISTS tg_consulta_auditoria;
 DROP TRIGGER   IF EXISTS tg_medicamento_auditoria;
 DROP TRIGGER   IF EXISTS tg_consulta_antes_delete;
 DROP TRIGGER   IF EXISTS tg_auditoria_antes_delete;
-DROP TRIGGER   IF EXISTS tg_consulta_antes_insert;
 DROP TRIGGER   IF EXISTS tg_receita_antes_insert;
 DROP TRIGGER   IF EXISTS tg_prescricao_antes_insert;
 
