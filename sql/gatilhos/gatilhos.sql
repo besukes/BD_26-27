@@ -12,6 +12,12 @@ DROP TRIGGER   IF EXISTS tg_consulta_antes_inserir;
 DROP TRIGGER   IF EXISTS tg_consulta_antes_alterar;
 DROP TRIGGER   IF EXISTS tg_consulta_auditoria;
 DROP TRIGGER   IF EXISTS tg_medicamento_auditoria;
+DROP TRIGGER   IF EXISTS tg_consulta_antes_delete;
+DROP TRIGGER   IF EXISTS tg_auditoria_antes_delete;
+DROP TRIGGER   IF EXISTS tg_consulta_antes_insert;
+DROP TRIGGER   IF EXISTS tg_receita_antes_insert;
+DROP TRIGGER   IF EXISTS tg_prescricao_antes_insert;
+
 DROP PROCEDURE IF EXISTS sp_validar_rececionista;
 DROP PROCEDURE IF EXISTS sp_validar_horario;
 
@@ -91,10 +97,10 @@ BEGIN
   END IF;
 
   -- Verificamos se o novo estado da consulta é válido tendo em conta o anterior.
-  IF(NEW.estado = 'paga' AND (OLD.estado <> 'realizada' OR OLD.estado <> 'paga')) THEN
+  IF(NEW.estado = 'paga' AND (OLD.estado NOT IN ('realizada', 'paga'))) THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'A alteração de estado que está a ser feita é inválida.';
-  ELSE IF (OLD.estado = 'paga' AND NEW.estado <> 'paga') THEN
+  ELSEIF (OLD.estado = 'paga' AND NEW.estado <> 'paga') THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'Não se pode alterar uma consulta paga para outro estado.';
   END IF;
@@ -219,13 +225,13 @@ END $$
 CREATE TRIGGER tg_consulta_antes_insert
 BEFORE INSERT ON Consultas FOR EACH ROW
 BEGIN
-  DECLARE v_status_animal VARCHAR(20);
+  DECLARE v_estado_animal VARCHAR(20);
 
-  SELECT a.status INTO v_status_animal
+  SELECT a.estado INTO v_estado_animal
     FROM Animais AS a
    WHERE a.id_animal = NEW.id_animal;
 
-  IF (v_status_animal == 'inativo') THEN
+  IF (v_estado_animal = 'inativo') THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'Só se pode marcar consultas para animais ativos.';
   END IF;
