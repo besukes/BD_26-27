@@ -51,8 +51,9 @@ CREATE TRIGGER tg_consulta_antes_inserir
 BEFORE INSERT ON Consultas FOR EACH ROW
 BEGIN
   DECLARE v_preco DECIMAL(8,2);
+  DECLARE v_estado_animal VARCHAR(20);
 
-  IF NEW.estado <> 'agendada' THEN
+  IF (NEW.estado <> 'agendada') THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'Uma consulta nova tem de entrar no estado agendada.';
   END IF;
@@ -61,6 +62,7 @@ BEGIN
   CALL sp_validar_horario(NEW.id_consulta, NEW.id_veterinario, NEW.id_animal,
                           NEW.dia_consulta, NEW.hora_inicio);
 
+  -- Verifica se o veterinário existe
   SELECT e.preco INTO v_preco
     FROM Veterinarios AS v
     JOIN Especialidades AS e
@@ -69,6 +71,16 @@ BEGIN
   IF v_preco IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O veterinário indicado não existe.';
   END IF;
+
+  -- Verifica se o animal está ativo (só se podem agendar consultas novas para animais ativos)
+  SELECT a.estado INTO v_estado_animal
+    FROM Animais AS a
+   WHERE a.id_animal = NEW.id_animal;
+  IF (v_estado_animal = 'inativo') THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Só se pode marcar consultas para animais ativos.';
+  END IF;
+
   SET NEW.preco_consulta = v_preco;
 END $$
 
@@ -219,27 +231,9 @@ BEGIN
 END $$
 
 
--- -----------------------------------------------------------------------------
--- G7. Só se pode marcar consultas para animais ativos (RC10).
--- -----------------------------------------------------------------------------
-CREATE TRIGGER tg_consulta_antes_insert
-BEFORE INSERT ON Consultas FOR EACH ROW
-BEGIN
-  DECLARE v_estado_animal VARCHAR(20);
-
-  SELECT a.estado INTO v_estado_animal
-    FROM Animais AS a
-   WHERE a.id_animal = NEW.id_animal;
-
-  IF (v_estado_animal = 'inativo') THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'Só se pode marcar consultas para animais ativos.';
-  END IF;
-END $$
-
 
 -- -----------------------------------------------------------------------------
--- G8. Só se pode passar receitas em consultas realizadas (RC11).
+-- G7. Só se pode passar receitas em consultas realizadas (RC11).
 -- -----------------------------------------------------------------------------
 CREATE TRIGGER tg_receita_antes_insert
 BEFORE INSERT ON Receitas FOR EACH ROW
@@ -257,14 +251,13 @@ END $$
 
 
 -- -------------------------------------------------------------------------------------
--- G9. Impede inserir prescrições em consultas que não estejam sob estado 'realizada' 
+-- G8. Impede inserir prescrições em consultas que não estejam sob estado 'realizada' 
 -- (RC11 e RC15).
 -- -------------------------------------------------------------------------------------
 CREATE TRIGGER tg_prescricao_antes_insert
 BEFORE INSERT ON Prescricoes FOR EACH ROW
 BEGIN
   DECLARE v_estado_consulta VARCHAR(20);
-  DECLARE v_id_consulta INT;
 
   -- Vamos buscar o estado da consulta associada à receita da prescrição que se está a tentar inserir.
   SELECT c.estado INTO v_estado_consulta
@@ -281,6 +274,11 @@ BEGIN
 END $$
 
 
+
+
+-- -----------------------------------------------------------------------------
+-- Procedimento auxiliar para validar se um agendamento é válido.
+-- -----------------------------------------------------------------------------
 CREATE PROCEDURE sp_validar_horario (
   IN p_id_consulta INT, IN p_id_veterinario INT, IN p_id_animal INT,
   IN p_data DATE, IN p_hora TIME)
