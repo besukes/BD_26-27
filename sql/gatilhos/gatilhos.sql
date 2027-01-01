@@ -66,11 +66,13 @@ BEGIN
   SET NEW.preco_consulta = v_preco;
 END $$
 
+
+
 -- -----------------------------------------------------------------------------
 -- G2. Alterar uma consulta: as mesmas regras, só quando muda o que elas validam.
--- O preço fica fixo desde a marcação. Só muda se a consulta passar para outro
--- veterinário, e nesse caso é o da especialidade do novo. Os medicamentos da
--- receita não entram aqui: o total é calculado pela vista vw_valor_consulta.
+-- O preço fica fixo desde a marcação. 
+-- O preço dos medicamentos da receita não entram aqui: 
+--    o total é calculado pela vista vw_valor_consulta.
 -- -----------------------------------------------------------------------------
 CREATE TRIGGER tg_consulta_antes_alterar
 BEFORE UPDATE ON Consultas FOR EACH ROW
@@ -81,22 +83,39 @@ BEGIN
     CALL sp_validar_rececionista(NEW.id_rececionista);
   END IF;
 
-  -- Antes de validar o horário, para o erro dizer a causa certa.
-  IF NEW.id_veterinario <> OLD.id_veterinario AND OLD.estado <> 'agendada' THEN
+  -- Não podemos alterar o veterinário de uma consulta que não esteja agendada.
+  -- (ou seja já esteja paga , realizada ou tiver sido cancelada)
+  IF (NEW.id_veterinario <> OLD.id_veterinario AND OLD.estado <> 'agendada') THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'Só se pode mudar o veterinário de uma consulta agendada.';
   END IF;
 
-  IF NEW.estado <> 'cancelada'
+  -- Verificamos se o novo estado da consulta é válido tendo em conta o anterior.
+  IF(NEW.estado = 'paga' AND (OLD.estado <> 'realizada' OR OLD.estado <> 'paga')) THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'A alteração de estado que está a ser feita é inválida.';
+  ELSE IF (OLD.estado = 'paga' AND NEW.estado <> 'paga') THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Não se pode alterar uma consulta paga para outro estado.';
+  END IF;
+
+  -- Se o novo estado da consulta não for cancelada, e se ela não tivesse já sido cancelada antes, 
+  -- verificamos se mudou o dia, hora, veterinário ou animal.
+  -- Se tiver mudado , temos de validar este novo agendamento.
+  IF (NEW.estado <> 'cancelada'
      AND (OLD.estado = 'cancelada'
-          OR NEW.dia_consulta <> OLD.dia_consulta OR NEW.hora_inicio <> OLD.hora_inicio
+          OR NEW.dia_consulta <> OLD.dia_consulta 
+          OR NEW.hora_inicio <> OLD.hora_inicio
           OR NEW.id_veterinario <> OLD.id_veterinario
-          OR NEW.id_animal <> OLD.id_animal) THEN
+          OR NEW.id_animal <> OLD.id_animal) 
+  )THEN
     CALL sp_validar_horario(NEW.id_consulta, NEW.id_veterinario, NEW.id_animal,
                             NEW.dia_consulta, NEW.hora_inicio);
   END IF;
 
-  IF NEW.id_veterinario <> OLD.id_veterinario THEN
+  -- Se mudou o veterinário temos de garantir que o veterinário existe e ver se não mudou a especialidade da consulta.
+  -- Porque o preço da consulta não pode ser alterado
+  IF(NEW.id_veterinario <> OLD.id_veterinario) THEN
     SELECT e.preco INTO v_preco
       FROM Veterinarios AS v
       JOIN Especialidades AS e
@@ -106,7 +125,7 @@ BEGIN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O veterinário indicado não existe.';
     END IF;
     SET NEW.preco_consulta = v_preco;
-  ELSEIF NEW.preco_consulta <> OLD.preco_consulta THEN
+  ELSEIF (NEW.preco_consulta <> OLD.preco_consulta) THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'O preço de uma consulta marcada não pode ser alterado.';
   END IF;
@@ -172,6 +191,88 @@ BEGIN
 END $$
 
 
+-- -----------------------------------------------------------------------------
+-- G5. Uma consulta não pode ser apagada (RC16).
+-- -----------------------------------------------------------------------------
+CREATE TRIGGER tg_consulta_antes_delete
+BEFORE DELETE ON Consultas FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Não é permitido apagar consultas. Só se pode cancelar.';
+END $$
+
+
+-- -----------------------------------------------------------------------------
+-- G6. Uma Auditoria não pode ser apagada (RC16).
+-- -----------------------------------------------------------------------------
+CREATE TRIGGER tg_auditoria_antes_delete
+BEFORE DELETE ON Auditorias FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Não é permitido apagar registos de auditoria.';
+END $$
+
+
+-- -----------------------------------------------------------------------------
+-- G7. Só se pode marcar consultas para animais ativos (RC10).
+-- -----------------------------------------------------------------------------
+CREATE TRIGGER tg_consulta_antes_insert
+BEFORE INSERT ON Consultas FOR EACH ROW
+BEGIN
+  DECLARE v_status_animal VARCHAR(20);
+
+  SELECT a.status INTO v_status_animal
+    FROM Animais AS a
+   WHERE a.id_animal = NEW.id_animal;
+
+  IF (v_status_animal == 'inativo') THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Só se pode marcar consultas para animais ativos.';
+  END IF;
+END $$
+
+
+-- -----------------------------------------------------------------------------
+-- G8. Só se pode passar receitas em consultas realizadas (RC11).
+-- -----------------------------------------------------------------------------
+CREATE TRIGGER tg_receita_antes_insert
+BEFORE INSERT ON Receitas FOR EACH ROW
+BEGIN
+  DECLARE v_estado_consulta VARCHAR(20);
+  SELECT c.estado INTO v_estado_consulta
+    FROM Consultas AS c
+   WHERE c.id_consulta = NEW.id_consulta;
+
+  IF (v_estado_consulta <> 'realizada') THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Só se pode passar receitas em consultas realizadas.';
+  END IF;
+END $$
+
+
+-- -------------------------------------------------------------------------------------
+-- G9. Impede inserir prescrições em consultas que não estejam sob estado 'realizada' 
+-- (RC11 e RC15).
+-- -------------------------------------------------------------------------------------
+CREATE TRIGGER tg_prescricao_antes_insert
+BEFORE INSERT ON Prescricoes FOR EACH ROW
+BEGIN
+  DECLARE v_estado_consulta VARCHAR(20);
+  DECLARE v_id_consulta INT;
+
+  -- Vamos buscar o estado da consulta associada à receita da prescrição que se está a tentar inserir.
+  SELECT c.estado INTO v_estado_consulta
+    FROM Receitas AS r
+    INNER JOIN Consultas AS c
+      ON c.id_consulta = r.id_consulta
+   WHERE r.id_receita = NEW.id_receita;
+
+  -- Só podemos adicionar prescricoes associadas a receitas de consultas realizadas.
+   IF(v_estado_consulta <> 'realizada') THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Só se pode prescrever medicamentos em consultas realizadas.';
+   END IF;
+END $$
 
 
 CREATE PROCEDURE sp_validar_horario (
