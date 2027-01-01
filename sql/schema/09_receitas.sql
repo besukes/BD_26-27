@@ -31,4 +31,4 @@ CREATE TABLE IF NOT EXISTS Prescricoes(
   CONSTRAINT ck_prescricao_quantidade CHECK (quantidade > 0),
   CONSTRAINT ck_prescricao_duracao CHECK (duracao > 0),
   CONSTRAINT ck_prescricao_preco CHECK (preco_unitario > 0)
-)
+) ENGINE = InnoDB;
