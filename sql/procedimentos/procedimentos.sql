@@ -30,9 +30,20 @@ DROP PROCEDURE IF EXISTS sp_faturacao_periodo;
 
 DELIMITER $$
 
+
+
+
+
+
+
+
+
+
 -- =============================================================================
 -- FUNÇÕES
 -- =============================================================================
+
+
 
 -- -----------------------------------------------------------------------------
 -- F1. Valor a pagar por uma consulta                         (RM11, RC14)
@@ -249,9 +260,23 @@ END $$
 
 
 
+
+
+
+
+
+
+
 -- =============================================================================
 -- PROCEDIMENTOS
 -- =============================================================================
+
+
+
+
+
+
+
 
 -- -----------------------------------------------------------------------------
 -- P1. Registar um cliente com o primeiro telefone            (RM01, RD01–RD03)
@@ -262,11 +287,11 @@ END $$
 -- -----------------------------------------------------------------------------
 CREATE PROCEDURE sp_registar_cliente (
   IN  p_nif         CHAR(9),
-  IN  p_nome        VARCHAR(75),
+  IN  p_nome        VARCHAR(45),
   IN  p_email       VARCHAR(100), -- como o email pode ser null nao sei se ha problema ter isto aqui
-  IN  p_rua         VARCHAR(100),
+  IN  p_rua         VARCHAR(50),
   IN  p_cod_postal  CHAR(8),
-  IN  p_localidade  VARCHAR(45),
+  IN  p_localidade  VARCHAR(50),
   IN  p_telefone    VARCHAR(15)
 )
 BEGIN
@@ -307,7 +332,7 @@ CREATE PROCEDURE sp_agendar_consulta (
   IN  p_id_rececionista  INT,
   IN  p_data             DATE,
   IN  p_hora             TIME,
-  IN  p_motivo           VARCHAR(100),
+  IN  p_motivo           VARCHAR(50),
   OUT p_id_consulta      INT)
 BEGIN
   DECLARE consulta_preco DECIMAL(8,2);
@@ -337,6 +362,7 @@ BEGIN
           p_id_rececionista, CURDATE() , consulta_preco);
   SET p_id_consulta = LAST_INSERT_ID();
 END $$
+
 
 
 
@@ -380,6 +406,10 @@ BEGIN
   END IF;
 END $$
 
+
+
+
+
 -- -----------------------------------------------------------------------------
 -- P4. Cancelar uma consulta                                  (RM02, RC16, RC17)
 -- A consulta não é apagada, muda de estado. O motivo segue na variável de sessão
@@ -418,6 +448,7 @@ BEGIN
       SET MESSAGE_TEXT = 'Só se pode registar o resultado de uma consulta agendada.';
   END IF;
 END $$
+
 
 
 
@@ -517,6 +548,10 @@ BEGIN
 
   COMMIT;
 END $$
+
+
+
+
 
 -- -----------------------------------------------------------------------------
 -- P7. Entrada de unidades de um medicamento                  (RM09)
