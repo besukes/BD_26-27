@@ -75,6 +75,7 @@ GRANT EXECUTE ON PROCEDURE VetCare.sp_registar_pagamento TO rececionista;
 GRANT EXECUTE ON FUNCTION  VetCare.fn_valor_consulta     TO rececionista;
 GRANT EXECUTE ON FUNCTION  VetCare.fn_divida_cliente     TO rececionista;
 GRANT EXECUTE ON FUNCTION  VetCare.fn_veterinario_livre  TO rececionista;
+GRANT EXECUTE ON FUNCTION VetCare.fn_get_tempo_consulta TO rececionista;
 
 
 GRANT SELECT, INSERT ON VetCare.Medicamentos TO armazem;
