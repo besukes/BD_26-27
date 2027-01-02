@@ -155,11 +155,9 @@ CALL t_igual('Alteração de um pagamento na auditoria',
   (SELECT detalhe LIKE 'Pagamento alterado: 120.90 (mbway%numerario%' FROM Auditorias
     WHERE id_registo = 17 AND operacao = 'pagamento' ORDER BY id_auditoria DESC LIMIT 1),
     '1');
-UPDATE Consultas SET estado = 'realizada', data_pagamento = NULL, metodo_pagamento = NULL
- WHERE id_consulta = 17;
-CALL t_igual('Anulação de um pagamento na auditoria',
-  (SELECT detalhe FROM Auditorias WHERE id_registo = 17 AND operacao = 'pagamento' ORDER BY id_auditoria DESC LIMIT 1),
-  'Pagamento anulado: 120.90 (numerario)');
+CALL t_erro('Anular um pagamento é recusado',
+  'UPDATE Consultas SET estado = ''realizada'', data_pagamento = NULL, metodo_pagamento = NULL WHERE id_consulta = 17',
+  'consulta paga para outro estado');
 
 -- Stock ----------------------------------------------------------------------
 UPDATE Medicamentos SET stock = stock + 50 WHERE id_medicamento = 10;
@@ -174,11 +172,11 @@ UPDATE Medicamentos SET preco_atual = 28 WHERE id_medicamento = 10;
 CALL t_igual('Mudar só o preço do medicamento não gera registo',
   (SELECT COUNT(*) FROM Auditorias WHERE tabela = 'Medicamentos' AND id_registo = 10), '2');
 
--- Nada se apaga (RC16): as chaves estrangeiras recusam apagar o que tem histórico.
+-- Nada se apaga (RC16): as chaves estrangeiras e os gatilhos recusam apagar o que tem histórico.
 CALL t_erro('Apagar um cliente com animais é recusado',
   'DELETE FROM Clientes WHERE nif = ''234567891''', 'foreign key constraint');
 CALL t_erro('Apagar uma consulta com receita é recusado',
-  'DELETE FROM Consultas WHERE id_consulta = 1', 'foreign key constraint');
+  'DELETE FROM Consultas WHERE id_consulta = 1', 'Não é permitido apagar consultas');
 CALL t_erro('Apagar um medicamento já receitado é recusado',
   'DELETE FROM Medicamentos WHERE id_medicamento = 8', 'foreign key constraint');
 
